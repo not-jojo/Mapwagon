@@ -7,8 +7,10 @@ Django 6.1 road trip planner on Vercel (Hobby, region `pdx1`) with Neon Postgres
 - `manage.py prepare_release` runs migrations and creates the cache table. Vercel runs it on production builds only.
 - `manage.py load_places` replaces all of `planner_place` from `data/places.csv.gz`. Trips keep their own copy of each place, so reloading never breaks a saved trip.
 - `data/` is excluded from the deployment by `.vercelignore`.
+- **A push to `main` goes live by itself**: GitHub Actions runs the tests, then `roadquest-deploy.timer` on the home server deploys the commit (`~/projects/server/roadquest-deploy/CLAUDE.md`). By hand: `vercel deploy --prod --yes`.
 
 ## Things that are easy to break
+- The job in `.github/workflows/test.yml` must stay named `test`: the deploy timer waits for a check with that name.
 - Time estimates from OSRM and Valhalla differ by about 15%, so never compare routes from different engines. OSRM picks the fast road, Valhalla follows it (`routing.follow`). Left alone, Valhalla sometimes misses the obvious road (Vancouver to Banff came out 2 h too long).
 - Valhalla's public server: 1 request per second, about 1,500 km per request (`PIECE_M`).
 - Do not use the public Overpass servers for live requests: all four failed at once when tested on 2026-12-22.

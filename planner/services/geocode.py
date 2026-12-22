@@ -38,7 +38,7 @@ def search(query, limit=6):
     query = " ".join(query.split())[:120]
     if len(query) < 2:
         return []
-    key = "geo4:" + query.lower().encode("utf-8").hex()[:200]
+    key = "geo5:" + query.lower().encode("utf-8").hex()[:200]
     found = cache.get(key)
     if found is None:
         found = _photon(query)
@@ -67,13 +67,12 @@ def locate(query):
     return {"name": name[:80], "detail": "", "lat": lat, "lon": lon} if in_bounds(lat, lon) else None
 
 
+def _ask_photon(query):
+    params = {"q": query, "limit": 12, "lang": "en", "bbox": ",".join(map(str, BOUNDS))}
+    return request_json("GET", settings.PHOTON_URL, params=params, timeout=8).get("features", [])
+
+
 def _photon(query):
-    data = request_json(
-        "GET",
-        settings.PHOTON_URL,
-        params={"q": query, "limit": 12, "lang": "en", "bbox": ",".join(map(str, BOUNDS))},
-        timeout=8,
-    )
     out, seen = [], set()
     typed = _plain(query.split(",")[0])
 
@@ -82,7 +81,12 @@ def _photon(query):
         name = _plain(info.get("name") or "")
         return 0 if info.get("osm_value") in ("city", "town", "state") and typed in (name, f"{name} city") else 1
 
-    for feature in sorted(data.get("features", []), key=rank):  # stable: keeps the service's own order otherwise
+    features = _ask_photon(query)
+    if typed.endswith(" city") and not any(rank(feature) == 0 for feature in features):
+        # "Quebec City" is mapped as "Québec", so the full name only finds its airport.
+        features += [feature for feature in _ask_photon(typed.removesuffix(" city")) if rank(feature) == 0]
+
+    for feature in sorted(features, key=rank):  # stable: keeps the service's own order otherwise
         info = feature.get("properties", {})
         if info.get("countrycode") not in COUNTRIES:
             continue

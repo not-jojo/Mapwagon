@@ -9,6 +9,7 @@ from .http import ServiceError, request_json
 
 BOUNDS = (-170.0, 18.5, -52.0, 72.0)  # west, south, east, north
 COUNTRIES = {"US", "CA"}
+EMPTY_S = 60 * 10  # finding nothing may be a hiccup of the service, so do not hold on to it
 REGIONS = {
     "Alberta": "AB", "British Columbia": "BC", "Manitoba": "MB", "New Brunswick": "NB", "Newfoundland and Labrador": "NL",
     "Northwest Territories": "NT", "Nova Scotia": "NS", "Nunavut": "NU", "Ontario": "ON", "Prince Edward Island": "PE",
@@ -42,7 +43,7 @@ def search(query, limit=6):
     found = cache.get(key)
     if found is None:
         found = _photon(query)
-        cache.set(key, found, 60 * 60 * 24 * 7)
+        cache.set(key, found, 60 * 60 * 24 * 7 if found else EMPTY_S)
     return found[:limit]
 
 

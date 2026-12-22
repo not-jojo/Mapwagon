@@ -225,26 +225,27 @@ def _aside(item):
     return 0 if item["category"] == "mountain" else 2 * item["off"] * ROAD_FACTOR
 
 
-def _stations(track, kind, tank):
+def _stations(track, kind, tank, fields):
     """A few good stations for every short piece of the route, in driving order."""
     piece, window = tank * 0.05, 400_000
     pieces = {}
 
-    def look(start, end, radius):
-        for place in places.along(track, kind, radius, start=start, end=end, limit=3000):
-            pieces.setdefault(int(place["pos"] // piece), {})[place["id"]] = place
+    def look(parts, radius):
+        for found in places.along_parts(track, kind, radius, parts, limit=3000, fields=fields) if parts else []:
+            for place in found:
+                pieces.setdefault(int(place["pos"] // piece), {})[place["id"]] = place
 
-    for n in range(math.ceil(track.length / window)):
-        look(n * window, min(track.length, (n + 1) * window), 3_000)
+    look([(n * window, min(track.length, (n + 1) * window)) for n in range(math.ceil(track.length / window))], 3_000)
     # Look further from the road where nothing is close to it.
-    bare = None
+    bare, empty = None, []
     for n in range(math.ceil(track.length / piece) + 1):
         if n in pieces or n * piece >= track.length:
             if bare is not None and n - bare >= 2:
-                look(bare * piece, min(track.length, n * piece), 10_000)
+                empty.append((bare * piece, min(track.length, n * piece)))
             bare = None
         elif bare is None:
             bare = n
+    look(empty, 10_000)
     chosen = {}
     for group in pieces.values():
         group = sorted(group.values(), key=lambda p: p["off"] / 3000 - p["score"] * 0.8)
@@ -253,7 +254,7 @@ def _stations(track, kind, tank):
     return sorted(chosen.values(), key=lambda p: p["pos"])
 
 
-def fuel_stops(track, prefs, side_trips=()):
+def fuel_stops(track, prefs, side_trips=(), fields=places.FIELDS):
     """Where to fill up so the car never runs dry. Returns (stations, stretches as long as the range).
 
     All stops are planned together, so a car fills up early only when the road ahead is
@@ -270,7 +271,7 @@ def fuel_stops(track, prefs, side_trips=()):
     def driven(pos):
         return pos + extra[bisect.bisect_right(turns, pos)]
 
-    stops = _stations(track, "ev" if electric else "fuel", tank)
+    stops = _stations(track, "ev" if electric else "fuel", tank, fields)
     metres = [0.0, *(driven(p["pos"]) for p in stops), driven(track.length)]
     best = [(0.0, 0)]  # for each stop: lowest cost to get there, and the stop before it
     for here in range(1, len(metres)):

@@ -7,9 +7,11 @@ import time
 
 from django.conf import settings
 from django.contrib.admin.forms import AdminAuthenticationForm
-from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.http import JsonResponse
+
+from .models import Hits
 
 OWNER_COOKIE = "rq_owner"
 OWNER_AGE = 60 * 60 * 24 * 365
@@ -24,18 +26,27 @@ def client_ip(request):
 
 def _bucket(name, who, window):
     digest = hashlib.sha256(who.encode()).hexdigest()[:24]
-    return f"rate:{name}:{digest}:{int(time.time() // window)}"
+    return f"{name}:{digest}:{int(time.time() // window)}"
 
 
 def hit(name, who, limit, window):
     """Count one use. True while still within the limit."""
-    key = _bucket(name, who, window)
-    if cache.add(key, 1, window):
-        return True
-    try:
-        return cache.incr(key) <= limit
-    except ValueError:  # expired between the two calls
-        return True
+    now = int(time.time())
+    with connection.cursor() as cursor:
+        # One statement, so requests at the same moment are all counted.
+        cursor.execute(
+            "INSERT INTO planner_hits (bucket, uses, ends) VALUES (%s, 1, %s) "
+            "ON CONFLICT (bucket) DO UPDATE SET uses = planner_hits.uses + 1 RETURNING uses",
+            [_bucket(name, who, window), now + window],
+        )
+        uses = cursor.fetchone()[0]
+    if uses == 1 and secrets.randbelow(50) == 0:
+        Hits.objects.filter(ends__lt=now).delete()
+    return uses <= limit
+
+
+def used_up(name, who, limit, window):
+    return Hits.objects.filter(bucket=_bucket(name, who, window), uses__gte=limit).exists()
 
 
 def rate_limited(name, limit, window):
@@ -76,7 +87,7 @@ class CarefulLoginForm(AdminAuthenticationForm):
     def clean(self):
         name = (self.cleaned_data.get("username") or "").lower()
         checks = [("login-ip", client_ip(self.request), self.PER_ADDRESS), ("login-name", name, self.PER_NAME)]
-        if any((cache.get(_bucket(kind, who, self.WINDOW)) or 0) >= limit for kind, who, limit in checks):
+        if any(used_up(kind, who, limit, self.WINDOW) for kind, who, limit in checks):
             raise ValidationError("Too many failed logins. Try again in 15 minutes.", code="locked")
         try:
             return super().clean()

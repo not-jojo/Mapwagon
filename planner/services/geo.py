@@ -1,6 +1,7 @@
 """Distances, encoded lines and the grid used to look places up along a road."""
 
 import bisect
+import itertools
 import math
 
 EARTH_M = 6_371_000
@@ -26,36 +27,39 @@ def cell_of(lat, lon):
     return row * 360 * CELLS_PER_DEG + col
 
 
-def cells_around(lat, lon, radius_m):
-    """Every grid square that could hold a point within radius_m."""
+def block_around(lat, lon, radius_m):
+    """The block of grid squares that could hold a point within radius_m: (row, column, rows and columns to each side)."""
     row, col = _row_col(lat, lon)
     size = M_PER_DEG / CELLS_PER_DEG
     rows = math.ceil(radius_m / size)
     cols = math.ceil(radius_m / (size * max(0.1, math.cos(math.radians(lat)))))
+    return row, col, rows, cols
+
+
+def cells_in(block):
+    row, col, rows, cols = block
     width = 360 * CELLS_PER_DEG
     return [r * width + c for r in range(row - rows, row + rows + 1) for c in range(col - cols, col + cols + 1)]
 
 
+def cells_around(lat, lon, radius_m):
+    """Every grid square that could hold a point within radius_m."""
+    return cells_in(block_around(lat, lon, radius_m))
+
+
 def decode(text, precision=5):
     factor = 10.0**precision
-    points, index, lat, lon = [], 0, 0, 0
-    while index < len(text):
-        for axis in range(2):
-            shift = result = 0
-            while True:
-                byte = ord(text[index]) - 63
-                index += 1
-                result |= (byte & 0x1F) << shift
-                shift += 5
-                if byte < 0x20:
-                    break
-            delta = ~(result >> 1) if result & 1 else result >> 1
-            if axis == 0:
-                lat += delta
-            else:
-                lon += delta
-        points.append((lat / factor, lon / factor))
-    return points
+    steps, value, shift = [], 0, 0
+    for byte in text.encode("ascii"):
+        byte -= 63
+        value |= (byte & 0x1F) << shift
+        if byte < 0x20:
+            steps.append(~(value >> 1) if value & 1 else value >> 1)
+            value = shift = 0
+        else:
+            shift += 5
+    lats, lons = itertools.accumulate(steps[::2]), itertools.accumulate(steps[1::2])
+    return [(lat / factor, lon / factor) for lat, lon in zip(lats, lons)]
 
 
 def encode(points, precision=5):
@@ -89,11 +93,18 @@ def simplify(points, tolerance_m):
         dx, dy = xy[last][0] - ax, xy[last][1] - ay
         norm = dx * dx + dy * dy
         worst, where = limit, -1
-        for i in range(first + 1, last):
-            px, py = xy[i][0] - ax, xy[i][1] - ay
-            t = 0 if norm == 0 else max(0, min(1, (px * dx + py * dy) / norm))
-            ex, ey = px - t * dx, py - t * dy
-            d = ex * ex + ey * ey
+        # Runs for every point many times over, so it avoids function calls.
+        for i, (x, y) in enumerate(xy[first + 1 : last], first + 1):
+            x -= ax
+            y -= ay
+            t = (x * dx + y * dy) / norm if norm else 0
+            if t >= 1:
+                x -= dx
+                y -= dy
+            elif t > 0:
+                x -= t * dx
+                y -= t * dy
+            d = x * x + y * y
             if d > worst:
                 worst, where = d, i
         if where >= 0:
@@ -135,10 +146,21 @@ class Track:
         return interpolate(self._mt, self._md, seconds)
 
     def point_at(self, pos):
-        return (
-            interpolate(self.dist, [p[0] for p in self.points], pos),
-            interpolate(self.dist, [p[1] for p in self.points], pos),
-        )
+        dist, points = self.dist, self.points
+        if pos <= dist[0]:
+            return tuple(points[0])
+        if pos >= dist[-1]:
+            return tuple(points[-1])
+        i = bisect.bisect_right(dist, pos)
+        span = dist[i] - dist[i - 1]
+        (la, lo), (lb, lp) = points[i - 1], points[i]
+        return la + (lb - la) * (pos - dist[i - 1]) / span, lo + (lp - lo) * (pos - dist[i - 1]) / span
+
+    def corners(self, start, end):
+        """South-west and north-east corner of part of the line."""
+        inside = self.points[bisect.bisect_right(self.dist, start) : bisect.bisect_left(self.dist, end)]
+        lats, lons = zip(self.point_at(start), *inside, self.point_at(end))
+        return (min(lats), min(lons)), (max(lats), max(lons))
 
     def samples(self, step_m, start=0, end=None):
         """Evenly spaced (lat, lon, pos) along part of the line."""

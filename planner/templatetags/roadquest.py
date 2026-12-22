@@ -2,6 +2,7 @@ import datetime
 from urllib.parse import quote
 
 from django import template
+from django.db.models import Count
 from django.utils.html import conditional_escape, format_html
 from django.utils.safestring import mark_safe
 from django.utils.timezone import now
@@ -96,12 +97,12 @@ def commons_page(name):
 @register.simple_tag
 def site_stats():
     week = now() - datetime.timedelta(days=7)
-    kinds = {kind: Place.objects.filter(kind=kind).count() for kind in Place.Kind.values}
+    kinds = dict(Place.objects.order_by().values_list("kind").annotate(Count("id")))
     return {
         "trips": Trip.objects.count(),
         "week": Trip.objects.filter(created_at__gte=week).count(),
         "recent": Trip.objects.defer("route", "plan")[:8],
-        "places": [(label, kinds[kind]) for kind, label in Place.Kind.choices],
+        "places": [(label, kinds.get(kind, 0)) for kind, label in Place.Kind.choices],
     }
 
 

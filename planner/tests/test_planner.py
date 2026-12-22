@@ -1,15 +1,17 @@
 import datetime
 import json
-from unittest.mock import patch
+import time
+from unittest.mock import Mock, patch
 
+import requests
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 
-from planner import views
+from planner import security, views
 from planner.forms import clean_stops
-from planner.models import Place, Trip
-from planner.services import classics, geocode, itinerary, options, places, routing
+from planner.models import Hits, Place, Trip
+from planner.services import classics, geocode, http, itinerary, options, places, routing
 from planner.services.geo import Track, cell_of, cells_around, decode, encode, haversine, simplify
 from planner.services.http import ServiceError
 
@@ -66,6 +68,16 @@ class GeoTests(TestCase):
         self.assertAlmostEqual(track.pos_at(5 * 3600), 500 * KM)
         self.assertAlmostEqual(track.point_at(500 * KM)[1], -120 + 500 / 71.5, places=1)
 
+    def test_points_and_corners_stay_on_the_line(self):
+        track = straight()
+        self.assertEqual(track.point_at(-5), (50.0, -120.0))
+        self.assertEqual(track.point_at(9e9), track.points[-1])
+        (south, west), (north, east) = track.corners(100 * KM, 300 * KM)
+        self.assertEqual((south, north), (50.0, 50.0))
+        self.assertAlmostEqual(west, track.point_at(100 * KM)[1])
+        self.assertAlmostEqual(east, track.point_at(300 * KM)[1])
+        self.assertEqual(track.corners(5, 5), (track.point_at(5), track.point_at(5)))  # a day without driving
+
 
 class PlaceSearchTests(TestCase):
     def test_finds_only_places_near_the_road_with_their_position(self):
@@ -76,6 +88,15 @@ class PlaceSearchTests(TestCase):
         self.assertEqual([p["name"] for p in found], ["Near"])
         self.assertAlmostEqual(found[0]["pos"] / KM, 300, delta=4)
         self.assertAlmostEqual(found[0]["off"] / KM, 4, delta=0.3)
+
+    def test_several_parts_at_once_give_the_same_as_one_by_one(self):
+        for km in range(10, 1000, 15):
+            make("fuel", "gas", f"Fuel {km}", km, km % 7)
+        parts = [(0, 200 * KM), (200 * KM, 210 * KM), (600 * KM, 1000 * KM)]
+        with self.assertNumQueries(1):
+            together = places.along_parts(straight(), "fuel", 5 * KM, parts)
+        self.assertEqual(together, [places.along(straight(), "fuel", 5 * KM, start=a, end=b) for a, b in parts])
+        self.assertTrue(all(together))
 
 
 class ItineraryTests(TestCase):
@@ -343,7 +364,129 @@ class RoutingTests(TestCase):
         self.assertEqual(found[0]["key"], "backroads")
 
 
+class PatienceTests(TestCase):
+    """What happens when the map services are slow, busy or already gave the answer."""
+
+    def setUp(self):
+        cache.clear()
+        self.guide = routing.Route(straight(), [0, 1000 * KM])
+        self.legs = [{"shape": encode([(50, -120), (50, -106)], 6), "maneuvers": [{"length": 1000, "time": 36000}]}]
+
+    def ask(self, *replies):
+        with (
+            patch.object(routing, "request_json", side_effect=replies) as asked,
+            patch.object(routing, "_wait_for_turn"),
+            patch.object(routing, "_slow_down") as slowed,
+        ):
+            try:
+                return routing._ask([(50, -120, routing.STOP), (50, -106, routing.STOP)], {}), asked.call_count, slowed.call_count
+            except ServiceError:
+                return None, asked.call_count, slowed.call_count
+
+    def test_a_busy_server_is_asked_again(self):
+        busy, answer = ServiceError("busy", busy=True), {"trip": {"legs": self.legs}}
+        self.assertEqual(self.ask(busy, answer), (self.legs, 2, 1))
+        self.assertEqual(self.ask(busy, busy, busy, answer), (None, 3, 2))
+        self.assertEqual(self.ask(ServiceError("no such road"), answer), (None, 1, 0))
+        self.assertEqual(self.ask({"odd": 1}), (None, 1, 0))
+
+    def test_a_route_survives_being_saved_exactly(self):
+        route = routing.Route(Track(decode(encode([(50.123456, -120.1), (50.2, -119.7)], 6), 6), [[0, 0], [31234.56, 1801.7]]), [0, 31234.56], 0.31, True)
+        again = routing.Route.unpack(route.pack())
+        self.assertEqual((again.track.points, again.track.dist, again.track.marks), (route.track.points, route.track.dist, route.track.marks))
+        self.assertEqual(again.to_json(), route.to_json())
+
+    def compare(self, legs=None, **changes):
+        with (
+            patch.object(routing, "osrm", return_value=self.guide) as osrm,
+            patch.object(routing, "_ask", side_effect=legs or (lambda piece, auto: self.legs * (len(piece) - 1))) as ask,
+        ):
+            found, notes = options.compare([stop("A", 0), stop("B", 1000)], prefs(**changes))
+        return found, notes, osrm.call_count + ask.call_count
+
+    def test_the_same_roads_are_only_looked_up_once(self):
+        first, _, calls = self.compare()
+        self.assertGreater(calls, 2)
+        again, _, calls = self.compare()
+        self.assertEqual((again, calls), (first, 0))
+        self.assertEqual(self.compare(interests=["history"], hours=4)[2], 0)
+        self.assertGreater(self.compare(avoid=["tolls"])[2], 0)
+
+    def test_a_failed_lookup_is_not_remembered(self):
+        found, _, _ = self.compare(Mock(side_effect=ServiceError("down")))
+        self.assertEqual([o["key"] for o in found], ["direct"])
+        self.assertGreater(self.compare()[2], 0)
+
+    def test_after_too_long_it_goes_with_what_there_is(self):
+        with patch.object(options, "PATIENCE_S", -1):
+            found, _, calls = self.compare()
+        self.assertEqual(([o["key"] for o in found], calls), (["direct"], 1))
+
+    def test_a_cancelled_search_stops_asking(self):
+        def slow(piece, auto):
+            time.sleep(0.05)
+            return self.legs * (len(piece) - 1)
+
+        self.guide = routing.Route(straight(9000, 90, lon=-170), [0, 9000 * KM])
+        with patch.object(routing, "osrm", return_value=self.guide), patch.object(routing, "_ask", side_effect=slow) as ask:
+            steps = options.compare_steps([stop("A", 0), stop("B", 1000)], prefs(interests=[]))
+            for _ in range(4):
+                next(steps)
+            steps.close()
+            asked = ask.call_count
+            time.sleep(0.2)
+        self.assertLess(asked, 20)  # the whole trip takes 20 or more
+        self.assertEqual(ask.call_count, asked)
+
+
+class ConnectionTests(SimpleTestCase):
+    def send(self, *replies):
+        with patch.object(http.session, "request", side_effect=replies) as sent:
+            try:
+                return http.request_json("GET", "https://maps.example/"), sent.call_count
+            except ServiceError as error:
+                return error, sent.call_count
+
+    def reply(self, status, data):
+        return Mock(status_code=status, ok=status < 400, json=Mock(side_effect=data if isinstance(data, Exception) else None, return_value=data))
+
+    def test_a_dropped_connection_is_tried_once_more(self):
+        fine = self.reply(200, {"ok": 1})
+        self.assertEqual(self.send(requests.ConnectionError(), fine), ({"ok": 1}, 2))
+        with self.assertLogs("planner", "WARNING"):
+            self.assertEqual(self.send(requests.ConnectionError(), requests.ConnectionError(), fine)[1], 2)
+            for slow in (requests.ConnectTimeout(), requests.ReadTimeout()):
+                self.assertEqual(self.send(slow, fine)[1], 1)  # waiting twice helps nobody
+
+    def test_busy_is_told_apart_from_refused(self):
+        with self.assertLogs("planner", "WARNING"):
+            self.assertTrue(self.send(self.reply(429, {"error": "slow down"}))[0].busy)
+            self.assertTrue(self.send(self.reply(502, ValueError("not JSON")))[0].busy)
+            refused, _ = self.send(self.reply(400, {"code": "NoRoute"}))
+        self.assertEqual((refused.busy, refused.data), (False, {"code": "NoRoute"}))
+
+
+class LimitTests(TestCase):
+    def test_every_use_counts_and_old_counts_are_cleaned_up(self):
+        with self.assertNumQueries(1), patch.object(security.secrets, "randbelow", return_value=1):
+            self.assertTrue(security.hit("x", "me", 2, 60))
+        self.assertEqual([security.hit("x", who, 2, 60) for who in ("me", "me", "you")], [True, False, True])
+        self.assertEqual([security.used_up("x", who, 2, 60) for who in ("me", "you", "new")], [True, False, False])
+        Hits.objects.update(ends=1)
+        with patch.object(security.secrets, "randbelow", return_value=0):
+            security.hit("x", "new", 2, 60)
+        self.assertEqual(Hits.objects.count(), 1)
+
+
 class GeocodeTests(TestCase):
+    def test_finding_nothing_is_soon_tried_again(self):
+        cache.clear()
+        place = {"properties": {"name": "Banff", "countrycode": "CA"}, "geometry": {"coordinates": [-115.5, 51.2]}}
+        with patch.object(geocode, "request_json", return_value={"features": []}), patch.object(geocode, "EMPTY_S", 0):
+            self.assertNotIn("86400", self.client.get("/api/places/?q=banff")["Cache-Control"])
+        with patch.object(geocode, "request_json", return_value={"features": [place]}):
+            self.assertIn("86400", self.client.get("/api/places/?q=banff")["Cache-Control"])
+
     def test_cities_win_and_other_countries_are_dropped(self):
         def feature(name, kind, country="CA", lat=49.3, lon=-123.1):
             info = {"name": name, "osm_value": kind, "countrycode": country, "state": "British Columbia", "country": "Canada"}
@@ -413,7 +556,9 @@ class SiteTests(TestCase):
         day = next(d for d in trip.plan["days"] if any(i["kind"] == "sight" for i in d["items"]))
         sight = next(i for i in day["items"] if i["kind"] == "sight")
         change = {"action": "remove", "day": str(day["n"]), "place": str(sight["id"])}
-        self.assertEqual(self.post(url + "edit/", change).status_code, 200)
+        reply = self.post(url + "edit/", change)
+        self.assertEqual(reply.status_code, 200)
+        self.assertEqual(set(reply.json()["data"]), {"stops", "pins", "days"})
         self.assertEqual(self.post(url + "edit/", change).status_code, 400)
         self.assertEqual(self.post(url + "edit/", {"action": "remove"}).status_code, 400)
         self.assertRedirects(self.client.post(url + "delete/"), "/trips/")
@@ -529,6 +674,7 @@ class ClassicTripTests(TestCase):
         self.assertNotContains(self.client.get("/?classic=nowhere"), "classic-trip")
 
 
+@override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])  # quick, for tests only
 class AdminTests(TestCase):
     def setUp(self):
         cache.clear()

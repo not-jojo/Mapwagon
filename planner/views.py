@@ -61,7 +61,10 @@ def search_places(request):
     except ServiceError as error:
         return JsonResponse({"error": str(error)}, status=503)
     response = JsonResponse({"places": found})
-    response["Cache-Control"] = "public, max-age=3600, s-maxage=86400"
+    if found:
+        response["Cache-Control"] = "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800"
+    else:
+        response["Cache-Control"] = f"public, max-age=60, s-maxage={geocode.EMPTY_S}"
     return response
 
 
@@ -118,6 +121,8 @@ def _progress_lines(steps):
     except Exception:  # the reply has started, so the normal error page is no longer possible
         log.exception("finding routes failed")
         yield line(error="Something went wrong. Try again in a minute.")
+    finally:
+        steps.close()  # the visitor may have left halfway
 
 
 def _find_steps(stops, prefs, best_order):
@@ -245,7 +250,7 @@ def _trip_context(request, trip):
         "stops": [{key: stop[key] for key in ("name", "lat", "lon")} for stop in trip.prefs["stops"]],
         "pins": pins,
         "days": [
-            {"n": day["n"], "line": [p[:2] for p in track.samples(4000, day["start"], day["end"])]}
+            {"n": day["n"], "line": track.corners(day["start"], day["end"])}  # only used to zoom to the day
             for day in days
             if day["kind"] == "drive"
         ],
@@ -282,7 +287,8 @@ def edit_trip(request, slug):
             return JsonResponse({"error": message}, status=400)
         trip.save(update_fields=["plan", "updated_at"])
     context = _trip_context(request, trip)
-    return JsonResponse({"html": render_to_string("planner/_days.html", context, request), "data": context["data"]})
+    data = {key: value for key, value in context["data"].items() if key != "line"}  # the road stays the same
+    return JsonResponse({"html": render_to_string("planner/_days.html", context, request), "data": data})
 
 
 @require_POST

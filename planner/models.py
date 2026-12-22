@@ -48,6 +48,14 @@ class Place(models.Model):
         super().save(*args, **kwargs)
 
 
+class Hits(models.Model):
+    """How often one visitor used something in one stretch of time. See security.hit."""
+
+    bucket = models.CharField(max_length=80, primary_key=True)
+    uses = models.PositiveIntegerField(default=0)
+    ends = models.BigIntegerField(db_index=True, help_text="Unix time after which this row can go")
+
+
 class Trip(models.Model):
     slug = models.CharField(max_length=20, unique=True, default=new_slug, editable=False)
     owner = models.CharField(max_length=40, db_index=True, editable=False)

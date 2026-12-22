@@ -7,13 +7,16 @@ and then misses the obvious road. So OSRM picks the way, Valhalla is asked to fo
 it, and Valhalla only finds its own way when something has to be avoided.
 """
 
+import hashlib
+import json
 import logging
 import threading
 import time
 
 from django.conf import settings
+from django.core.cache import cache
 
-from .geo import Track, decode, simplify
+from .geo import Track, decode, encode, simplify
 from .http import NoRoad, ServiceError, request_json
 
 log = logging.getLogger("planner")
@@ -25,6 +28,8 @@ PIECE_STOPS = 10  # the public Valhalla server refuses more places per request
 ACCESS_BATCH = 90  # the public server takes 100 places per question
 FOLLOW_M = 120_000
 VALHALLA_GAP_S = 1.0  # the public server allows one request per second
+VALHALLA_TRIES = 3
+KEEP_S = 60 * 60 * 24  # the engines know nothing about traffic, so a route stays right for a day
 _turn = threading.Lock()
 _next_turn = 0.0
 
@@ -36,6 +41,13 @@ def _wait_for_turn():
         start = max(now, _next_turn)
         _next_turn = start + VALHALLA_GAP_S
     time.sleep(start - now)
+
+
+def _slow_down():
+    """The server said it is busy, so nobody asks again for a while."""
+    global _next_turn
+    with _turn:
+        _next_turn = max(_next_turn, time.monotonic() + 2 * VALHALLA_GAP_S)
 
 
 class Route:
@@ -64,6 +76,46 @@ class Route:
         return cls(
             Track.from_json(data), data["stops"], data["highway"], data["toll"], data["ferry"], data.get("engine", "osrm")
         )
+
+    def pack(self):
+        """Small and exact, unlike `to_json`, so a saved route gives the same trip as a new one."""
+        track = self.track
+        return encode(track.points, 6), track.marks, self.stops, self.highway, self.toll, self.ferry, self.engine
+
+    @classmethod
+    def unpack(cls, data):
+        line, marks, *rest = data
+        return cls(Track(decode(line, 6), marks), *rest)
+
+
+# --- Answers from the last day, shared by every instance -------------------
+# Only use these from the thread that handles the request: other threads would
+# open database connections that nobody closes.
+
+
+def key_for(*facts):
+    # Raise the number when routes are worked out differently, so old ones are not used any more.
+    return "road1:" + hashlib.sha256(json.dumps(facts, sort_keys=True).encode()).hexdigest()[:40]
+
+
+def saved(keys):
+    """The routes that are known already, by name. `keys` maps names to keys."""
+    found = cache.get_many(keys.values())
+    return {name: Route.unpack(found[key]) for name, key in keys.items() if key in found}
+
+
+def save(key, route):
+    cache.set(key, route.pack(), KEEP_S)
+
+
+def guide_for(points):
+    """The quickest road through all points, from OSRM."""
+    key = key_for("guide", points)
+    route = saved({"guide": key}).get("guide")
+    if not route:
+        route = osrm(points)
+        save(key, route)
+    return route
 
 
 def _osrm_get(service, points, params):
@@ -118,8 +170,13 @@ def best_order(points):
 
 def detours(points):
     """Driving seconds between every pair of points, and how far each one is from a road."""
-    data = _osrm_get("table", points, {"annotations": "duration"})
-    return data["durations"], [source["distance"] for source in data["sources"]]
+    key = key_for("detours", points)
+    found = cache.get(key)
+    if found is None:
+        data = _osrm_get("table", points, {"annotations": "duration"})
+        found = data["durations"], [source["distance"] for source in data["sources"]]
+        cache.set(key, found, KEEP_S)
+    return found
 
 
 def road_access(near, spots):
@@ -138,7 +195,7 @@ def road_access(near, spots):
     return out
 
 
-def follow(points, guide, *, vias=(), tolls=True, ferries=True, tick=None):
+def follow(points, guide, *, vias=(), tolls=True, ferries=True, tick=None, check=None):
     """Drive the guide's road, but with Valhalla's times and road details.
 
     Where the guide uses a toll road or ferry that should be avoided, that piece of
@@ -150,16 +207,17 @@ def follow(points, guide, *, vias=(), tolls=True, ferries=True, tick=None):
         for n in range(1, count + 1):
             at = start + (end - start) * n / (count + 1)
             marks.append((*guide.track.point_at(at), at))
-    return valhalla(points, guide, vias=vias, marks=marks, tolls=tolls, ferries=ferries, tick=tick)
+    return valhalla(points, guide, vias=vias, marks=marks, tolls=tolls, ferries=ferries, tick=tick, check=check)
 
 
-def valhalla(points, guide, *, vias=(), marks=(), highways=True, tolls=True, ferries=True, tick=None):
+def valhalla(points, guide, *, vias=(), marks=(), highways=True, tolls=True, ferries=True, tick=None, check=None):
     """Route that respects what to avoid.
 
     `guide` is an OSRM route used to cut long trips into pieces.
     `vias` are extra (lat, lon, metres along the guide) places to pass through.
     `marks` are points in the same form that only keep the route on the guide's road.
-    `tick` is called after every piece, to show progress.
+    `tick` is called after every piece, to show progress. `check` is called before every
+    piece and may raise ServiceError to stop.
     """
     auto = {
         # 0.3 leaves the freeway when a side road costs roughly a third more time.
@@ -171,6 +229,8 @@ def valhalla(points, guide, *, vias=(), marks=(), highways=True, tolls=True, fer
     metres = seconds = highway = 0.0
     toll = ferry = False
     for piece in _pieces(points, guide, vias, marks):
+        if check:
+            check()
         legs = _ask(piece, auto)
         parts = [part for leg in legs for part in leg["maneuvers"]]
         breaks_rule = any(part.get("toll") and not tolls or part.get("ferry") and not ferries for part in parts)
@@ -199,7 +259,6 @@ def valhalla(points, guide, *, vias=(), marks=(), highways=True, tolls=True, fer
 
 
 def _ask(piece, auto):
-    _wait_for_turn()
     body = {
         # The radius lets a point on a divided highway match either side of it.
         "locations": [
@@ -211,7 +270,16 @@ def _ask(piece, auto):
         "directions_type": "maneuvers",
         "units": "kilometers",
     }
-    return request_json("POST", settings.VALHALLA_URL, json=body, timeout=30)["trip"]["legs"]
+    for tries_left in reversed(range(VALHALLA_TRIES)):
+        _wait_for_turn()
+        try:
+            return request_json("POST", settings.VALHALLA_URL, json=body, timeout=30)["trip"]["legs"]
+        except KeyError as error:
+            raise ServiceError("A map service could not complete the request.") from error
+        except ServiceError as error:
+            if not error.busy or not tries_left:
+                raise
+            _slow_down()
 
 
 def _tolerance(metres):

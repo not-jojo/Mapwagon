@@ -2,7 +2,7 @@
 {% load static roadquest %}
 {% block title %}{{ trip.title }} | RoadQuest{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'planner/vendor/maplibre-gl.css' %}">{% endblock %}
+{% block head %}{% include "planner/_map_head.html" %}{% endblock %}
 {% block body_class %}split trip{% endblock %}
 {% block content %}
 <main id="main" class="panel">

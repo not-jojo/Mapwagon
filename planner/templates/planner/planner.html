@@ -1,8 +1,30 @@
 {% extends "planner/base.html" %}
 {% load static %}
 {% block head %}<link rel="stylesheet" href="{% static 'planner/vendor/maplibre-gl.css' %}">{% endblock %}
-{% block body_class %}split{% endblock %}
+{% block body_class %}split planner{% endblock %}
 {% block content %}
+<section class="setup" id="setup" aria-label="Your vehicle and roads">
+  <div class="switch" role="radiogroup" aria-label="Vehicle">
+    <label><input form="plan" type="radio" name="vehicle" value="gas" checked><span>Gas</span></label>
+    <label><input form="plan" type="radio" name="vehicle" value="ev"><span>Electric</span></label>
+  </div>
+  <details class="pop">
+    <summary data-summary="range"></summary>
+    <div class="pop-box">
+      <label class="field"><span id="range-label">Range on a full tank</span> <output data-for="range_km"></output>
+        <input form="plan" type="range" name="range_km" min="150" max="1200" step="25" value="550"></label>
+      <p class="meta" id="range-note"></p>
+    </div>
+  </details>
+  <details class="pop">
+    <summary data-summary="avoid"></summary>
+    <div class="pop-box chips service">
+      <label><input form="plan" type="checkbox" name="avoid" value="highways"><span>Avoid highways</span></label>
+      <label><input form="plan" type="checkbox" name="avoid" value="tolls"><span>Avoid tolls</span></label>
+      <label><input form="plan" type="checkbox" name="avoid" value="ferries"><span>Avoid ferries</span></label>
+    </div>
+  </details>
+</section>
 <main id="main" class="panel">
   <form id="plan" novalidate>
     {% csrf_token %}
@@ -12,9 +34,11 @@
     <ol id="stops" class="strip stops"></ol>
     <div class="row under-stops">
       <button type="button" id="add-stop" class="quiet">Add a stop</button>
-      <button type="button" id="example" class="quiet">Try an example</button>
+      <button type="button" id="clear" class="quiet" hidden>Clear route</button>
+      <a id="ideas" class="quiet" href="{% url 'classics' %}">Pick a classic trip</a>
       <label class="check" id="best-order-row" hidden><input type="checkbox" id="best-order"> Put stops in the shortest order</label>
     </div>
+    <p class="status under-stops" id="cleared" role="status"></p>
 
     <div class="pair">
       <label class="field">Start date <input type="date" name="start_date" required></label>
@@ -48,10 +72,6 @@
           <input type="range" name="pace" min="0" max="6" step="1" value="3"></label>
         <label class="field">How far off the route to look
           <select name="detour_km"></select></label>
-        <div class="segments small" role="radiogroup" aria-label="Units">
-          <label><input type="radio" name="units" value="km" checked><span>Kilometres</span></label>
-          <label><input type="radio" name="units" value="mi"><span>Miles</span></label>
-        </div>
       </div>
     </details>
 
@@ -64,29 +84,15 @@
       </div>
     </details>
 
-    <details>
-      <summary>Vehicle and roads <span data-summary="vehicle"></span></summary>
-      <div class="inside">
-        <div class="segments small" role="radiogroup" aria-label="Vehicle">
-          <label><input type="radio" name="vehicle" value="gas" checked><span>Gas</span></label>
-          <label><input type="radio" name="vehicle" value="ev"><span>Electric</span></label>
-        </div>
-        <label class="field"><span id="range-label">Range on a full tank</span> <output data-for="range_km"></output>
-          <input type="range" name="range_km" min="150" max="1200" step="25" value="550"></label>
-        <div class="chips service">
-          <label><input type="checkbox" name="avoid" value="highways"><span>Avoid highways</span></label>
-          <label><input type="checkbox" name="avoid" value="tolls"><span>Avoid tolls</span></label>
-          <label><input type="checkbox" name="avoid" value="ferries"><span>Avoid ferries</span></label>
-        </div>
-      </div>
-    </details>
-
     <p class="error" id="plan-error" role="alert" hidden></p>
     <div class="action"><button type="submit" class="primary">Find routes</button></div>
   </form>
 
   <section id="results" hidden aria-labelledby="results-title">
-    <button type="button" id="back" class="quiet">Change trip</button>
+    <div class="row" id="results-tools">
+      <button type="button" id="back" class="quiet">Change trip</button>
+      <button type="button" id="clear-results" class="quiet">Clear route</button>
+    </div>
     <h1 id="results-title" tabindex="-1"></h1>
     <div id="notes"></div>
     <div id="options" class="options" role="radiogroup" aria-labelledby="results-title"></div>
@@ -94,10 +100,23 @@
     <div class="action"><button type="button" id="build" class="primary">Build this trip</button></div>
   </section>
 
-  <div id="busy" class="busy" role="status" hidden><span class="busy-road" aria-hidden="true"></span><span id="busy-text"></span></div>
   <p class="fine">Covers Canada and the United States.</p>
 </main>
+{% include "planner/_fold.html" %}
 <div id="map" class="map" role="region" aria-label="Map" data-library="{% static 'planner/vendor/maplibre-gl.mjs' %}" data-worker="{% static 'planner/vendor/maplibre-gl-worker.mjs' %}"></div>
-<script defer src="{% static 'planner/common.js' %}"></script>
-<script defer src="{% static 'planner/planner.js' %}"></script>
+<div id="loading" class="loading" hidden>
+  <div class="loading-top">
+    <h2 id="loading-title" tabindex="-1"></h2>
+    <p class="percent" id="loading-percent" aria-hidden="true">0%</p>
+  </div>
+  <div class="road" id="loading-road" role="progressbar" aria-labelledby="loading-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    {% include "planner/_car.html" %}
+  </div>
+  <div class="loading-foot">
+    <p id="loading-note"></p>
+    <button type="button" id="loading-cancel" class="quiet">Cancel</button>
+  </div>
+</div>
+{% if classic %}{{ classic|json_script:"classic-trip" }}{% endif %}
 {% endblock %}
+{% block scripts %}<script defer src="{% static 'planner/planner.js' %}"></script>{% endblock %}

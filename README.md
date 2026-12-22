@@ -4,8 +4,11 @@ A road trip planner. Add your stops, choose what you like, and RoadQuest compare
 
 - **Several destinations**, with nights at each one, and an option to put them in the shortest order
 - **Route choices** (direct, sightseeing, back roads) ranked by your filters, with a reason for the top pick
+- **Classic trips**: well-known drives in both countries, each checked against outside sources, ready to open and change
+- **Fuel that makes sense**: gas cars drive until nearly empty, electric cars charge little and often, and side trips count
 - **Filters** for interests, pace, detour distance, kinds of stay, gas or electric, range, and avoiding highways, tolls or ferries
 - **An editable itinerary**: swap hotels, add or remove sights, open a day in Google Maps, print it or share the link
+- **A map** with satellite pictures and mountains in 3D
 - **An admin area** at `/admin/` with login throttling
 
 Covers Canada and the United States. No API keys are needed.
@@ -42,13 +45,29 @@ Every push to `main` goes live by itself: GitHub Actions runs the tests, then a 
 | Routing engines | `planner/services/routing.py` |
 | Days, stays, fuel, sights, timing | `planner/services/itinerary.py` |
 | Filter meanings and visit lengths | `planner/services/catalog.py` |
+| Classic trips shown on the site | `planner/road_trips.json`, made by `scripts/build_trips.py` |
 | Refresh the places dataset | `scripts/build_places.py` |
 
 Stays, fuel and sights come from the project's own database, so a plan only depends on outside services for search, routing and map tiles.
 
+`/api/routes/` answers with plain JSON, or with one JSON object per line and the progress so far when the page asks for `application/x-ndjson`. That progress moves the car on the loading page.
+
+## Adding a classic trip
+
+Write the trip in `data/road_trips.toml`, then run `python scripts/build_trips.py --work /some/folder`. A trip is only published when all four checks pass:
+
+1. **Recognised**: it is on the US Department of Transportation's list of America's Byways, or a government or tourism board has a page that names it.
+2. **Done**: at least 10 different people have put photos taken there on Wikimedia Commons.
+3. **Liked**: its Wikipedia article had at least 5,000 readers in the last year and exists in two or more languages.
+4. **Drivable**: the road router can drive it from start to end without long detours, and the trip follows at least a quarter of the byway it is named after. If it doesn't, add stops on the road itself: the router otherwise takes the motorway.
+
+Run it in summer to see every trip. The North Cascades Highway, for one, is closed in winter, so the Cascade Loop fails the last check then.
+
+Good places to find more: the [America's Byways list](https://fhwaapps.fhwa.dot.gov/bywaysp) (184 roads), [Wikivoyage's North American itineraries](https://en.wikivoyage.org/wiki/Category:North_America_itineraries) (written by travellers), [Parks Canada's scenic drives](https://parks.canada.ca/voyage-travel/experiences/panoramique-scenic), and the road trip pages of provincial and state tourism boards.
+
 ## Data and services
 
-Places: [Overture Maps](https://overturemaps.org) (CDLA Permissive 2.0), [Wikidata](https://www.wikidata.org) (CC0), US Department of Energy station list. Photos: Wikimedia Commons, credited on each photo's page. Roads and search: OpenStreetMap data through OSRM, Valhalla (FOSSGIS) and Photon (komoot). Map: OpenFreeMap. These public servers are for light use; set `OSRM_URLS`, `VALHALLA_URL` and `PHOTON_URL` to use your own if the site gets busy.
+Places: [Overture Maps](https://overturemaps.org) (CDLA Permissive 2.0), [Wikidata](https://www.wikidata.org) (CC0), US Department of Energy station list. Photos: Wikimedia Commons, credited on each photo's page. Roads and search: OpenStreetMap data through OSRM, Valhalla (FOSSGIS) and Photon (komoot). Map: OpenFreeMap. Satellite pictures: Sentinel-2 cloudless 2016 by EOX. Heights: Terrain Tiles on AWS. These public servers are for light use; set `OSRM_URLS`, `VALHALLA_URL` and `PHOTON_URL` to use your own if the site gets busy.
 
 ## Credits
 

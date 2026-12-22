@@ -1,0 +1,2929 @@
+{
+ "checked": "2026-12-22",
+ "trips": [
+  {
+   "slug": "icefields-parkway",
+   "name": "Icefields Parkway",
+   "area": "Alberta",
+   "summary": "Glaciers, turquoise lakes and waterfalls between Banff and Jasper.",
+   "season": "Services along the parkway open June to September. Snow tires are required from November to March.",
+   "stops": [
+    {
+     "name": "Calgary",
+     "region": "AB",
+     "nights": 0,
+     "lat": 51.0475,
+     "lon": -114.0625
+    },
+    {
+     "name": "Banff",
+     "region": "AB",
+     "nights": 2,
+     "lat": 51.17778,
+     "lon": -115.57361
+    },
+    {
+     "name": "Lake Louise",
+     "region": "AB",
+     "nights": 1,
+     "lat": 51.42528,
+     "lon": -116.18056
+    },
+    {
+     "name": "Jasper",
+     "region": "AB",
+     "nights": 2,
+     "lat": 52.87306,
+     "lon": -118.08222
+    }
+   ],
+   "distance_m": 419086,
+   "duration_s": 22235,
+   "image": "Icefields Parkway 1.jpg",
+   "wiki": "Alberta Highway 93",
+   "readers": 11657,
+   "languages": 5,
+   "commons": "Icefields Parkway",
+   "photographers": 105,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Parks Canada",
+     "url": "https://parks.canada.ca/pn-np/ab/banff/visit/promenadedesglaciers-icefieldsparkway"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Icefields_Parkway"
+    }
+   ]
+  },
+  {
+   "slug": "cabot-trail",
+   "name": "Cabot Trail",
+   "area": "Nova Scotia",
+   "summary": "A loop around Cape Breton's highlands, with the sea below for most of the way.",
+   "season": "Most places to stay and eat are open May to October. Leaves turn in early October.",
+   "stops": [
+    {
+     "name": "Halifax",
+     "region": "NS",
+     "nights": 0,
+     "lat": 44.6475,
+     "lon": -63.59056
+    },
+    {
+     "name": "Baddeck",
+     "region": "NS",
+     "nights": 1,
+     "lat": 46.1,
+     "lon": -60.75417
+    },
+    {
+     "name": "Ingonish",
+     "region": "NS",
+     "nights": 1,
+     "lat": 46.63917,
+     "lon": -60.40806
+    },
+    {
+     "name": "Chéticamp",
+     "region": "NS",
+     "nights": 1,
+     "lat": 46.63789,
+     "lon": -61.00914
+    },
+    {
+     "name": "Baddeck",
+     "region": "NS",
+     "nights": 0,
+     "lat": 46.1,
+     "lon": -60.75417
+    }
+   ],
+   "distance_m": 635830,
+   "duration_s": 32547,
+   "image": "Cape Breton 04.jpg",
+   "wiki": "Cabot Trail",
+   "readers": 20379,
+   "languages": 5,
+   "commons": "Cabot Trail",
+   "photographers": 73,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Tourism Nova Scotia",
+     "url": "https://novascotia.com/plan-your-visit/itineraries/3-day-cabot-trail-itinerary/"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Cabot_Trail"
+    }
+   ]
+  },
+  {
+   "slug": "gaspesie-tour",
+   "name": "Gaspésie Tour",
+   "area": "Quebec",
+   "summary": "Route 132 around the Gaspé Peninsula: lighthouses, Forillon's cliffs and Percé Rock.",
+   "season": "June to early October, when most of the coast is open.",
+   "stops": [
+    {
+     "name": "Quebec City",
+     "region": "QC",
+     "nights": 0,
+     "lat": 46.81389,
+     "lon": -71.20806
+    },
+    {
+     "name": "Rimouski",
+     "region": "QC",
+     "nights": 1,
+     "lat": 48.45,
+     "lon": -68.53
+    },
+    {
+     "name": "Sainte-Anne-des-Monts",
+     "region": "QC",
+     "nights": 1,
+     "lat": 49.13333,
+     "lon": -66.5
+    },
+    {
+     "name": "Grande-Vallée",
+     "region": "QC",
+     "nights": 0,
+     "lat": 49.2259,
+     "lon": -65.1247
+    },
+    {
+     "name": "Rivière-au-Renard",
+     "region": "QC",
+     "nights": 0,
+     "lat": 48.9926,
+     "lon": -64.3858
+    },
+    {
+     "name": "Gaspé",
+     "region": "QC",
+     "nights": 1,
+     "lat": 48.83167,
+     "lon": -64.48667
+    },
+    {
+     "name": "Percé",
+     "region": "QC",
+     "nights": 1,
+     "lat": 48.53333,
+     "lon": -64.21667
+    },
+    {
+     "name": "Carleton-sur-Mer",
+     "region": "QC",
+     "nights": 1,
+     "lat": 48.1,
+     "lon": -66.13333
+    },
+    {
+     "name": "Rimouski",
+     "region": "QC",
+     "nights": 0,
+     "lat": 48.45,
+     "lon": -68.53
+    }
+   ],
+   "distance_m": 1219185,
+   "duration_s": 65870,
+   "image": "Percé Rock (3).jpg",
+   "wiki": "Gaspé Peninsula",
+   "readers": 57666,
+   "languages": 29,
+   "commons": "Quebec Route 132",
+   "photographers": 28,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Destination Canada",
+     "url": "https://travel.destinationcanada.com/en-ca/things-to-do/best-road-trips-in-canada"
+    }
+   ]
+  },
+  {
+   "slug": "whale-route",
+   "name": "Whale Route",
+   "area": "Quebec",
+   "summary": "Route 138 along the north shore of the St. Lawrence, where whales feed close to land.",
+   "season": "Whales are around from June to October.",
+   "stops": [
+    {
+     "name": "Quebec City",
+     "region": "QC",
+     "nights": 0,
+     "lat": 46.81389,
+     "lon": -71.20806
+    },
+    {
+     "name": "Baie-Saint-Paul",
+     "region": "QC",
+     "nights": 0,
+     "lat": 47.45,
+     "lon": -70.5
+    },
+    {
+     "name": "Tadoussac",
+     "region": "QC",
+     "nights": 2,
+     "lat": 48.15,
+     "lon": -69.71667
+    },
+    {
+     "name": "Baie-Comeau",
+     "region": "QC",
+     "nights": 1,
+     "lat": 49.21667,
+     "lon": -68.15
+    },
+    {
+     "name": "Sept-Îles",
+     "region": "QC",
+     "nights": 1,
+     "lat": 50.21667,
+     "lon": -66.38333
+    },
+    {
+     "name": "Havre-Saint-Pierre",
+     "region": "QC",
+     "nights": 1,
+     "lat": 50.245,
+     "lon": -63.59972
+    }
+   ],
+   "distance_m": 869538,
+   "duration_s": 44509,
+   "image": "060821-02.jpg",
+   "wiki": "Quebec Route 138",
+   "readers": 14581,
+   "languages": 3,
+   "commons": "Quebec Route 138",
+   "photographers": 60,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Bonjour Québec",
+     "url": "https://www.bonjourquebec.com/en-us/where-to-go/routes-and-itineraries/whale-route"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Route_des_Baleines"
+    }
+   ]
+  },
+  {
+   "slug": "viking-trail",
+   "name": "Viking Trail",
+   "area": "Newfoundland",
+   "summary": "From the fjords of Gros Morne to the Norse settlement at L'Anse aux Meadows.",
+   "season": "June to early October. Icebergs are most likely in June.",
+   "stops": [
+    {
+     "name": "Deer Lake",
+     "region": "NL",
+     "nights": 0,
+     "lat": 49.195,
+     "lon": -57.38972
+    },
+    {
+     "name": "Rocky Harbour",
+     "region": "NL",
+     "nights": 2,
+     "lat": 49.58851,
+     "lon": -57.91962
+    },
+    {
+     "name": "Port au Choix",
+     "region": "NL",
+     "nights": 1,
+     "lat": 50.70306,
+     "lon": -57.35222
+    },
+    {
+     "name": "St. Anthony",
+     "region": "NL",
+     "nights": 2,
+     "lat": 51.375,
+     "lon": -55.61639
+    }
+   ],
+   "distance_m": 447809,
+   "duration_s": 22102,
+   "image": "Western Brook Pond Newfoundland Canada DSC 6405.jpg",
+   "wiki": "Gros Morne National Park",
+   "readers": 39187,
+   "languages": 42,
+   "commons": "Gros Morne National Park",
+   "photographers": 60,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Newfoundland and Labrador Tourism",
+     "url": "https://www.newfoundlandlabrador.com/trip-ideas/road-trips/western/viking-trail"
+    }
+   ]
+  },
+  {
+   "slug": "fundy-coast",
+   "name": "Bay of Fundy coast",
+   "area": "New Brunswick",
+   "summary": "The highest tides in the world, from Hopewell Rocks to the sea caves of St. Martins.",
+   "season": "Late May to early October.",
+   "stops": [
+    {
+     "name": "Moncton",
+     "region": "NB",
+     "nights": 0,
+     "lat": 46.09997,
+     "lon": -64.80743
+    },
+    {
+     "name": "Hopewell Cape",
+     "region": "NB",
+     "nights": 0,
+     "lat": 45.82333,
+     "lon": -64.57333
+    },
+    {
+     "name": "Alma",
+     "region": "NB",
+     "nights": 1,
+     "lat": 45.60194,
+     "lon": -64.94333
+    },
+    {
+     "name": "St. Martins",
+     "region": "NB",
+     "nights": 1,
+     "lat": 45.35044,
+     "lon": -65.53397
+    },
+    {
+     "name": "Saint John",
+     "region": "NB",
+     "nights": 1,
+     "lat": 45.28056,
+     "lon": -66.07611
+    },
+    {
+     "name": "St. Andrews",
+     "region": "NB",
+     "nights": 1,
+     "lat": 45.07399,
+     "lon": -67.05209
+    }
+   ],
+   "distance_m": 349413,
+   "duration_s": 19441,
+   "image": "Overlooking the Bay of Fundy.JPG",
+   "wiki": "Bay of Fundy",
+   "readers": 131242,
+   "languages": 68,
+   "commons": "Bay of Fundy",
+   "photographers": 107,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Tourism New Brunswick",
+     "url": "https://tourismnewbrunswick.ca/fundy-coastal-drive"
+    }
+   ]
+  },
+  {
+   "slug": "pei-central-coast",
+   "name": "Central Coastal Drive",
+   "area": "Prince Edward Island",
+   "summary": "Red cliffs, dunes and Green Gables, a short drive apart.",
+   "season": "June to September.",
+   "stops": [
+    {
+     "name": "Charlottetown",
+     "region": "PE",
+     "nights": 0,
+     "lat": 46.23528,
+     "lon": -63.12667
+    },
+    {
+     "name": "North Rustico",
+     "region": "PE",
+     "nights": 0,
+     "lat": 46.4583,
+     "lon": -63.3125
+    },
+    {
+     "name": "Cavendish",
+     "region": "PE",
+     "nights": 1,
+     "lat": 46.48333,
+     "lon": -63.38333
+    },
+    {
+     "name": "Victoria",
+     "region": "PE",
+     "nights": 0,
+     "lat": 46.21399,
+     "lon": -63.48913
+    },
+    {
+     "name": "Charlottetown",
+     "region": "PE",
+     "nights": 0,
+     "lat": 46.23528,
+     "lon": -63.12667
+    }
+   ],
+   "distance_m": 121166,
+   "duration_s": 7996,
+   "image": "Cavendish PE.jpg",
+   "wiki": "Cavendish, Prince Edward Island",
+   "readers": 16711,
+   "languages": 9,
+   "commons": "Prince Edward Island National Park",
+   "photographers": 45,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Tourism PEI",
+     "url": "https://www.tourismpei.com/trip-ideas/coastal-drives/central-coastal-drive"
+    }
+   ]
+  },
+  {
+   "slug": "lighthouse-route",
+   "name": "Lighthouse Route",
+   "area": "Nova Scotia",
+   "summary": "Peggy's Cove, Lunenburg's painted waterfront and small harbours down to Yarmouth. Highway 103 links them; Route 3 is the slow road by the water.",
+   "season": "May to October.",
+   "stops": [
+    {
+     "name": "Halifax",
+     "region": "NS",
+     "nights": 0,
+     "lat": 44.6475,
+     "lon": -63.59056
+    },
+    {
+     "name": "Peggy's Cove",
+     "region": "NS",
+     "nights": 0,
+     "lat": 44.49278,
+     "lon": -63.9175
+    },
+    {
+     "name": "Mahone Bay",
+     "region": "NS",
+     "nights": 0,
+     "lat": 44.44889,
+     "lon": -64.38194
+    },
+    {
+     "name": "Lunenburg",
+     "region": "NS",
+     "nights": 2,
+     "lat": 44.3778,
+     "lon": -64.3094
+    },
+    {
+     "name": "Shelburne",
+     "region": "NS",
+     "nights": 1,
+     "lat": 43.76333,
+     "lon": -65.32361
+    },
+    {
+     "name": "Yarmouth",
+     "region": "NS",
+     "nights": 1,
+     "lat": 43.83861,
+     "lon": -66.11528
+    }
+   ],
+   "distance_m": 367440,
+   "duration_s": 18625,
+   "image": "Peggys Cove Harbour 01.jpg",
+   "wiki": "Peggys Cove, Nova Scotia",
+   "readers": 43071,
+   "languages": 11,
+   "commons": "Peggy's Cove",
+   "photographers": 84,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Tourism Nova Scotia",
+     "url": "https://novascotia.com/blog/your-guide-to-nova-scotias-most-scenic-coastal-drives/"
+    }
+   ]
+  },
+  {
+   "slug": "sea-to-sky",
+   "name": "Sea to Sky Highway",
+   "area": "British Columbia",
+   "summary": "From Howe Sound to Whistler, then the dry canyon country around Lillooet and back down the Fraser.",
+   "season": "May to October. Winter tires are required from October to March.",
+   "stops": [
+    {
+     "name": "Vancouver",
+     "region": "BC",
+     "nights": 0,
+     "lat": 49.26083,
+     "lon": -123.11389
+    },
+    {
+     "name": "Squamish",
+     "region": "BC",
+     "nights": 0,
+     "lat": 49.70167,
+     "lon": -123.15889
+    },
+    {
+     "name": "Whistler",
+     "region": "BC",
+     "nights": 2,
+     "lat": 50.11667,
+     "lon": -122.95417
+    },
+    {
+     "name": "Lillooet",
+     "region": "BC",
+     "nights": 1,
+     "lat": 50.69394,
+     "lon": -121.93369
+    },
+    {
+     "name": "Hope",
+     "region": "BC",
+     "nights": 0,
+     "lat": 49.38,
+     "lon": -121.44139
+    },
+    {
+     "name": "Vancouver",
+     "region": "BC",
+     "nights": 0,
+     "lat": 49.26083,
+     "lon": -123.11389
+    }
+   ],
+   "distance_m": 582675,
+   "duration_s": 33820,
+   "image": "Lions Gate Bridge (air).jpg",
+   "wiki": "British Columbia Highway 99",
+   "readers": 27904,
+   "languages": 9,
+   "commons": "British Columbia Highway 99",
+   "photographers": 114,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Super, Natural British Columbia",
+     "url": "https://www.supernaturalbc.com/road-trips/sea-to-sky-highway-route/"
+    },
+    {
+     "kind": "guide",
+     "name": "National Geographic",
+     "url": "https://www.nationalgeographic.com/travel/article/plan-road-trip-canada"
+    }
+   ]
+  },
+  {
+   "slug": "tofino",
+   "name": "Vancouver to Tofino",
+   "area": "British Columbia",
+   "summary": "A ferry to Vancouver Island, the tall trees of Cathedral Grove and the surf at Long Beach.",
+   "season": "All year: summer for beaches, November to February for storms.",
+   "stops": [
+    {
+     "name": "Vancouver",
+     "region": "BC",
+     "nights": 0,
+     "lat": 49.26083,
+     "lon": -123.11389
+    },
+    {
+     "name": "Nanaimo",
+     "region": "BC",
+     "nights": 1,
+     "lat": 49.16417,
+     "lon": -123.93639
+    },
+    {
+     "name": "Cathedral Grove",
+     "region": "BC",
+     "nights": 0,
+     "lat": 49.29,
+     "lon": -124.66139
+    },
+    {
+     "name": "Tofino",
+     "region": "BC",
+     "nights": 3,
+     "lat": 49.15306,
+     "lon": -125.90444
+    }
+   ],
+   "distance_m": 336674,
+   "duration_s": 24590,
+   "image": "Tofino.Vue vers l'est.JPG",
+   "wiki": "Tofino",
+   "readers": 47389,
+   "languages": 18,
+   "commons": "Pacific Rim National Park",
+   "photographers": 75,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Destination Canada",
+     "url": "https://travel.destinationcanada.com/en-us/things-to-do/7-scenic-drives-through-bc"
+    },
+    {
+     "kind": "guide",
+     "name": "National Geographic",
+     "url": "https://www.nationalgeographic.com/travel/article/plan-road-trip-canada"
+    }
+   ]
+  },
+  {
+   "slug": "crowsnest-highway",
+   "name": "Crowsnest Highway",
+   "area": "British Columbia and Alberta",
+   "summary": "Highway 3 from the coast mountains to Okanagan vineyards, old mining towns and the Rockies.",
+   "season": "May to October.",
+   "stops": [
+    {
+     "name": "Vancouver",
+     "region": "BC",
+     "nights": 0,
+     "lat": 49.26083,
+     "lon": -123.11389
+    },
+    {
+     "name": "Manning Park",
+     "region": "BC",
+     "nights": 0,
+     "lat": 49.06667,
+     "lon": -120.78333
+    },
+    {
+     "name": "Osoyoos",
+     "region": "BC",
+     "nights": 2,
+     "lat": 49.0325,
+     "lon": -119.46833
+    },
+    {
+     "name": "Nelson",
+     "region": "BC",
+     "nights": 1,
+     "lat": 49.5,
+     "lon": -117.28333
+    },
+    {
+     "name": "Fernie",
+     "region": "BC",
+     "nights": 1,
+     "lat": 49.50417,
+     "lon": -115.06278
+    },
+    {
+     "name": "Crowsnest Pass",
+     "region": "AB",
+     "nights": 0,
+     "lat": 49.625,
+     "lon": -114.46806
+    },
+    {
+     "name": "Lethbridge",
+     "region": "AB",
+     "nights": 0,
+     "lat": 49.69361,
+     "lon": -112.84194
+    }
+   ],
+   "distance_m": 1201125,
+   "duration_s": 59280,
+   "image": "Crowsnest Highway (BC).jpg",
+   "wiki": "Crowsnest Highway",
+   "readers": 7373,
+   "languages": 3,
+   "commons": "Crowsnest Highway",
+   "photographers": 133,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Destination Canada",
+     "url": "https://travel.destinationcanada.com/en-ca/things-to-do/best-road-trips-in-canada"
+    }
+   ]
+  },
+  {
+   "slug": "dempster-highway",
+   "name": "Dempster Highway",
+   "area": "Yukon and Northwest Territories",
+   "summary": "Gravel road across the Arctic Circle, through the Tombstone Mountains to Inuvik.",
+   "season": "Mid June to early September. Two river ferries stop during freeze-up and break-up.",
+   "stops": [
+    {
+     "name": "Whitehorse",
+     "region": "YT",
+     "nights": 0,
+     "lat": 60.72417,
+     "lon": -135.05611
+    },
+    {
+     "name": "Dawson City",
+     "region": "YT",
+     "nights": 2,
+     "lat": 64.06,
+     "lon": -139.43194
+    },
+    {
+     "name": "Eagle Plains",
+     "region": "YT",
+     "nights": 1,
+     "lat": 66.37272,
+     "lon": -136.71826
+    },
+    {
+     "name": "Fort McPherson",
+     "region": "NT",
+     "nights": 0,
+     "lat": 67.43528,
+     "lon": -134.8825
+    },
+    {
+     "name": "Inuvik",
+     "region": "NT",
+     "nights": 2,
+     "lat": 68.36083,
+     "lon": -133.72972
+    }
+   ],
+   "distance_m": 1312746,
+   "duration_s": 77430,
+   "image": "Dempsterhighway.jpg",
+   "wiki": "Dempster Highway",
+   "readers": 35495,
+   "languages": 12,
+   "commons": "Dempster Highway",
+   "photographers": 29,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Destination Canada",
+     "url": "https://travel.destinationcanada.com/en-ca/things-to-do/best-road-trips-in-canada"
+    },
+    {
+     "kind": "guide",
+     "name": "National Geographic",
+     "url": "https://www.nationalgeographic.com/travel/article/plan-road-trip-canada"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Dempster_Highway"
+    }
+   ]
+  },
+  {
+   "slug": "alaska-highway",
+   "name": "Alaska Highway",
+   "area": "British Columbia, Yukon and Alaska",
+   "summary": "The wartime road north: hot springs at Liard River, Kluane's ice fields and a lot of sky.",
+   "season": "May to September.",
+   "stops": [
+    {
+     "name": "Dawson Creek",
+     "region": "BC",
+     "nights": 0,
+     "lat": 55.76056,
+     "lon": -120.23556
+    },
+    {
+     "name": "Fort Nelson",
+     "region": "BC",
+     "nights": 1,
+     "lat": 58.80592,
+     "lon": -122.69647
+    },
+    {
+     "name": "Watson Lake",
+     "region": "YT",
+     "nights": 1,
+     "lat": 60.0625,
+     "lon": -128.70694
+    },
+    {
+     "name": "Whitehorse",
+     "region": "YT",
+     "nights": 2,
+     "lat": 60.72417,
+     "lon": -135.05611
+    },
+    {
+     "name": "Haines Junction",
+     "region": "YT",
+     "nights": 1,
+     "lat": 60.75361,
+     "lon": -137.51083
+    },
+    {
+     "name": "Tok",
+     "region": "AK",
+     "nights": 1,
+     "lat": 63.32417,
+     "lon": -143.01806
+    },
+    {
+     "name": "Delta Junction",
+     "region": "AK",
+     "nights": 0,
+     "lat": 64.03735,
+     "lon": -145.73216
+    },
+    {
+     "name": "Fairbanks",
+     "region": "AK",
+     "nights": 0,
+     "lat": 64.84361,
+     "lon": -147.72306
+    }
+   ],
+   "distance_m": 2362220,
+   "duration_s": 115632,
+   "image": "Autopista Alaska, Tok, Alaska, Estados Unidos, 2017-08-24, DD 94-101 PAN.jpg",
+   "wiki": "Alaska Highway",
+   "readers": 95262,
+   "languages": 23,
+   "commons": "Alaska Highway",
+   "photographers": 72,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Travel Yukon",
+     "url": "https://www.travelyukon.com/en/see-and-do/itineraries/alaska-highway-road-trip-itinerary"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Alaska_Highway"
+    }
+   ]
+  },
+  {
+   "slug": "cowboy-trail",
+   "name": "Cowboy Trail",
+   "area": "Alberta",
+   "summary": "Ranch country along Highway 22, with the Rockies on the horizon and Waterton at the end.",
+   "season": "May to October.",
+   "stops": [
+    {
+     "name": "Calgary",
+     "region": "AB",
+     "nights": 0,
+     "lat": 51.0475,
+     "lon": -114.0625
+    },
+    {
+     "name": "Cochrane",
+     "region": "AB",
+     "nights": 0,
+     "lat": 51.189,
+     "lon": -114.467
+    },
+    {
+     "name": "Bragg Creek",
+     "region": "AB",
+     "nights": 0,
+     "lat": 50.95158,
+     "lon": -114.5595
+    },
+    {
+     "name": "Longview",
+     "region": "AB",
+     "nights": 1,
+     "lat": 50.53278,
+     "lon": -114.23083
+    },
+    {
+     "name": "Pincher Creek",
+     "region": "AB",
+     "nights": 0,
+     "lat": 49.48611,
+     "lon": -113.95
+    },
+    {
+     "name": "Waterton",
+     "region": "AB",
+     "nights": 2,
+     "lat": 49.0517,
+     "lon": -113.9142
+    }
+   ],
+   "distance_m": 327898,
+   "duration_s": 16552,
+   "image": "HWY 22 N of Sundre.JPG",
+   "wiki": "Alberta Highway 22",
+   "readers": 9573,
+   "languages": 2,
+   "commons": "Alberta Highway 22",
+   "photographers": 76,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Travel Alberta",
+     "url": "https://www.travelalberta.com/trip-ideas/road-trips-itineraries/cowboy-trail-road-trip"
+    }
+   ]
+  },
+  {
+   "slug": "georgian-bay",
+   "name": "Georgian Bay Coastal Route",
+   "area": "Ontario",
+   "summary": "Bruce Peninsula cliffs, a ferry to Manitoulin Island and the windswept pines of the north shore.",
+   "season": "May to mid October, while the Tobermory ferry runs.",
+   "stops": [
+    {
+     "name": "Toronto",
+     "region": "ON",
+     "nights": 0,
+     "lat": 43.6525,
+     "lon": -79.38167
+    },
+    {
+     "name": "Tobermory",
+     "region": "ON",
+     "nights": 2,
+     "lat": 45.25,
+     "lon": -81.66667
+    },
+    {
+     "name": "South Baymouth",
+     "region": "ON",
+     "nights": 0,
+     "lat": 45.557,
+     "lon": -82.013
+    },
+    {
+     "name": "Little Current",
+     "region": "ON",
+     "nights": 1,
+     "lat": 45.9786,
+     "lon": -81.9247
+    },
+    {
+     "name": "Killarney",
+     "region": "ON",
+     "nights": 1,
+     "lat": 45.98333,
+     "lon": -81.51667
+    },
+    {
+     "name": "Parry Sound",
+     "region": "ON",
+     "nights": 1,
+     "lat": 45.3436,
+     "lon": -80.0337
+    },
+    {
+     "name": "Toronto",
+     "region": "ON",
+     "nights": 0,
+     "lat": 43.6525,
+     "lon": -79.38167
+    }
+   ],
+   "distance_m": 1046432,
+   "duration_s": 60560,
+   "image": "Bruce Peninsula National Park in Governor, Ontario.jpg",
+   "wiki": "Georgian Bay",
+   "readers": 52456,
+   "languages": 29,
+   "commons": "Georgian Bay",
+   "photographers": 83,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Destination Northern Ontario",
+     "url": "https://northernontario.travel/northeastern-ontario/northeastern-ontario-tour-georgian-bay-coastal-route"
+    }
+   ]
+  },
+  {
+   "slug": "lake-superior",
+   "name": "Lake Superior Circle Tour",
+   "area": "Ontario, Minnesota, Wisconsin and Michigan",
+   "summary": "All the way around the largest of the Great Lakes, in two countries.",
+   "season": "June to mid October. Bring a passport.",
+   "stops": [
+    {
+     "name": "Sault Ste. Marie",
+     "region": "ON",
+     "nights": 0,
+     "lat": 46.55889,
+     "lon": -84.34694
+    },
+    {
+     "name": "Wawa",
+     "region": "ON",
+     "nights": 1,
+     "lat": 47.99306,
+     "lon": -84.77361
+    },
+    {
+     "name": "Terrace Bay",
+     "region": "ON",
+     "nights": 0,
+     "lat": 48.8,
+     "lon": -87.1
+    },
+    {
+     "name": "Thunder Bay",
+     "region": "ON",
+     "nights": 1,
+     "lat": 48.38222,
+     "lon": -89.24611
+    },
+    {
+     "name": "Grand Marais",
+     "region": "MN",
+     "nights": 1,
+     "lat": 47.75028,
+     "lon": -90.33444
+    },
+    {
+     "name": "Duluth",
+     "region": "MN",
+     "nights": 1,
+     "lat": 46.78444,
+     "lon": -92.10528
+    },
+    {
+     "name": "Bayfield",
+     "region": "WI",
+     "nights": 1,
+     "lat": 46.81167,
+     "lon": -90.82
+    },
+    {
+     "name": "Houghton",
+     "region": "MI",
+     "nights": 1,
+     "lat": 47.1211,
+     "lon": -88.5694
+    },
+    {
+     "name": "Munising",
+     "region": "MI",
+     "nights": 1,
+     "lat": 46.42722,
+     "lon": -86.62917
+    },
+    {
+     "name": "Sault Ste. Marie",
+     "region": "ON",
+     "nights": 0,
+     "lat": 46.55889,
+     "lon": -84.34694
+    }
+   ],
+   "distance_m": 1853608,
+   "duration_s": 94499,
+   "image": "Gargantua Harbour, Lake Superior PP.jpg",
+   "wiki": "Lake Superior",
+   "readers": 497447,
+   "languages": 112,
+   "commons": "Lake Superior",
+   "photographers": 125,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Destination Ontario",
+     "url": "https://www.destinationontario.com/en-ca/articles/rving-ontario-for-beginners"
+    }
+   ]
+  },
+  {
+   "slug": "trans-labrador",
+   "name": "Trans-Labrador Highway",
+   "area": "Quebec and Labrador",
+   "summary": "The long way through the Big Land, paved since 2022, from the St. Lawrence to the Labrador Straits.",
+   "season": "June to September. Fill up at every town.",
+   "stops": [
+    {
+     "name": "Baie-Comeau",
+     "region": "QC",
+     "nights": 0,
+     "lat": 49.21667,
+     "lon": -68.15
+    },
+    {
+     "name": "Labrador City",
+     "region": "NL",
+     "nights": 1,
+     "lat": 52.95,
+     "lon": -66.91667
+    },
+    {
+     "name": "Churchill Falls",
+     "region": "NL",
+     "nights": 1,
+     "lat": 53.53167,
+     "lon": -64.00833
+    },
+    {
+     "name": "Happy Valley-Goose Bay",
+     "region": "NL",
+     "nights": 1,
+     "lat": 53.34167,
+     "lon": -60.44889
+    },
+    {
+     "name": "Port Hope Simpson",
+     "region": "NL",
+     "nights": 1,
+     "lat": 52.53333,
+     "lon": -56.3
+    },
+    {
+     "name": "Red Bay",
+     "region": "NL",
+     "nights": 1,
+     "lat": 51.73194,
+     "lon": -56.42556
+    },
+    {
+     "name": "L'Anse-au-Clair",
+     "region": "NL",
+     "nights": 0,
+     "lat": 51.43333,
+     "lon": -57.06722
+    }
+   ],
+   "distance_m": 1750635,
+   "duration_s": 84677,
+   "image": "Route 500 Churchill Falls - Labrador City.jpg",
+   "wiki": "Trans-Labrador Highway",
+   "readers": 15020,
+   "languages": 3,
+   "commons": "Trans-Labrador Highway",
+   "photographers": 69,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Newfoundland and Labrador Tourism",
+     "url": "https://www.newfoundlandlabrador.com/trip-ideas/road-trips/labrador/expedition-51-south"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Trans-Labrador_Highway"
+    }
+   ]
+  },
+  {
+   "slug": "trans-canada",
+   "name": "Trans-Canada, coast to coast",
+   "area": "Canada",
+   "summary": "Pacific to Atlantic through the Rockies, the prairies, Lake Superior and Old Québec.",
+   "season": "June to September. Allow three weeks or more.",
+   "stops": [
+    {
+     "name": "Vancouver",
+     "region": "BC",
+     "nights": 0,
+     "lat": 49.26083,
+     "lon": -123.11389
+    },
+    {
+     "name": "Banff",
+     "region": "AB",
+     "nights": 2,
+     "lat": 51.17778,
+     "lon": -115.57361
+    },
+    {
+     "name": "Regina",
+     "region": "SK",
+     "nights": 1,
+     "lat": 50.45472,
+     "lon": -104.60667
+    },
+    {
+     "name": "Winnipeg",
+     "region": "MB",
+     "nights": 1,
+     "lat": 49.89556,
+     "lon": -97.13861
+    },
+    {
+     "name": "Kenora",
+     "region": "ON",
+     "nights": 0,
+     "lat": 49.7662,
+     "lon": -94.4894
+    },
+    {
+     "name": "Thunder Bay",
+     "region": "ON",
+     "nights": 1,
+     "lat": 48.38222,
+     "lon": -89.24611
+    },
+    {
+     "name": "Sault Ste. Marie",
+     "region": "ON",
+     "nights": 1,
+     "lat": 46.55889,
+     "lon": -84.34694
+    },
+    {
+     "name": "Ottawa",
+     "region": "ON",
+     "nights": 1,
+     "lat": 45.42472,
+     "lon": -75.695
+    },
+    {
+     "name": "Montreal",
+     "region": "QC",
+     "nights": 1,
+     "lat": 45.50889,
+     "lon": -73.55417
+    },
+    {
+     "name": "Quebec City",
+     "region": "QC",
+     "nights": 1,
+     "lat": 46.81389,
+     "lon": -71.20806
+    },
+    {
+     "name": "Fredericton",
+     "region": "NB",
+     "nights": 1,
+     "lat": 45.94528,
+     "lon": -66.66667
+    },
+    {
+     "name": "Halifax",
+     "region": "NS",
+     "nights": 0,
+     "lat": 44.6475,
+     "lon": -63.59056
+    }
+   ],
+   "distance_m": 5980109,
+   "duration_s": 281112,
+   "image": "RogersPassTransCanada.png",
+   "wiki": "Trans-Canada Highway",
+   "readers": 141268,
+   "languages": 28,
+   "commons": "Trans-Canada Highway",
+   "photographers": 64,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Parks Canada",
+     "url": "https://parks.canada.ca/voyage-travel/experiences/panoramique-scenic"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Trans-Canada_Highway"
+    }
+   ]
+  },
+  {
+   "slug": "pacific-coast-highway",
+   "name": "Pacific Coast Highway",
+   "area": "California",
+   "summary": "San Francisco to Los Angeles on Highway 1, past Bixby Bridge and the cliffs of Big Sur.",
+   "season": "April to October. Slides sometimes close the road in Big Sur, so check before you go.",
+   "stops": [
+    {
+     "name": "San Francisco",
+     "region": "CA",
+     "nights": 0,
+     "lat": 37.7775,
+     "lon": -122.41639
+    },
+    {
+     "name": "Half Moon Bay",
+     "region": "CA",
+     "nights": 0,
+     "lat": 37.4635,
+     "lon": -122.4286
+    },
+    {
+     "name": "Santa Cruz",
+     "region": "CA",
+     "nights": 0,
+     "lat": 36.97194,
+     "lon": -122.02639
+    },
+    {
+     "name": "Monterey",
+     "region": "CA",
+     "nights": 2,
+     "lat": 36.60306,
+     "lon": -121.89361
+    },
+    {
+     "name": "Big Sur",
+     "region": "CA",
+     "nights": 1,
+     "lat": 36.27028,
+     "lon": -121.8075
+    },
+    {
+     "name": "San Simeon",
+     "region": "CA",
+     "nights": 0,
+     "lat": 35.64389,
+     "lon": -121.18917
+    },
+    {
+     "name": "Cambria",
+     "region": "CA",
+     "nights": 1,
+     "lat": 35.55417,
+     "lon": -121.0875
+    },
+    {
+     "name": "Santa Barbara",
+     "region": "CA",
+     "nights": 1,
+     "lat": 34.41667,
+     "lon": -119.7
+    },
+    {
+     "name": "Malibu",
+     "region": "CA",
+     "nights": 0,
+     "lat": 34.0356,
+     "lon": -118.6894
+    },
+    {
+     "name": "Los Angeles",
+     "region": "CA",
+     "nights": 0,
+     "lat": 34.05,
+     "lon": -118.25
+    }
+   ],
+   "distance_m": 727985,
+   "duration_s": 36972,
+   "image": "PCH Near Laguna Beach.jpg",
+   "wiki": "California State Route 1",
+   "readers": 137906,
+   "languages": 23,
+   "commons": "California State Route 1",
+   "photographers": 155,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Pacific_Coast_Highway"
+    }
+   ]
+  },
+  {
+   "slug": "oregon-coast",
+   "name": "Oregon Coast",
+   "area": "Oregon",
+   "summary": "Sea stacks, dunes and lighthouses along US 101, with public beach the whole way.",
+   "season": "June to September is the driest.",
+   "stops": [
+    {
+     "name": "Astoria",
+     "region": "OR",
+     "nights": 0,
+     "lat": 46.1875,
+     "lon": -123.8148
+    },
+    {
+     "name": "Cannon Beach",
+     "region": "OR",
+     "nights": 1,
+     "lat": 45.88194,
+     "lon": -123.95944
+    },
+    {
+     "name": "Tillamook",
+     "region": "OR",
+     "nights": 0,
+     "lat": 45.45611,
+     "lon": -123.83306
+    },
+    {
+     "name": "Newport",
+     "region": "OR",
+     "nights": 1,
+     "lat": 44.63833,
+     "lon": -124.05139
+    },
+    {
+     "name": "Florence",
+     "region": "OR",
+     "nights": 1,
+     "lat": 43.99194,
+     "lon": -124.11389
+    },
+    {
+     "name": "Bandon",
+     "region": "OR",
+     "nights": 1,
+     "lat": 43.11667,
+     "lon": -124.41667
+    },
+    {
+     "name": "Brookings",
+     "region": "OR",
+     "nights": 0,
+     "lat": 42.0724,
+     "lon": -124.3048
+    }
+   ],
+   "distance_m": 549693,
+   "duration_s": 32098,
+   "image": "Haystack Rock and the Needles, Cannon Beach, Oregon, 2026.jpg",
+   "wiki": "U.S. Route 101 in Oregon",
+   "readers": 10823,
+   "languages": 3,
+   "commons": "Cannon Beach, Oregon",
+   "photographers": 74,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/U.S._Highway_101"
+    }
+   ]
+  },
+  {
+   "slug": "columbia-river-gorge",
+   "name": "Columbia River Gorge and Mount Hood",
+   "area": "Oregon",
+   "summary": "Waterfalls beside a highway from 1916, then orchards and Oregon's highest mountain.",
+   "season": "April to October. Waterfalls are fullest in spring.",
+   "stops": [
+    {
+     "name": "Portland",
+     "region": "OR",
+     "nights": 0,
+     "lat": 45.52,
+     "lon": -122.68194
+    },
+    {
+     "name": "Crown Point",
+     "region": "OR",
+     "nights": 0,
+     "lat": 45.5396,
+     "lon": -122.2444
+    },
+    {
+     "name": "Multnomah Falls",
+     "region": "OR",
+     "nights": 0,
+     "lat": 45.57595,
+     "lon": -122.11536
+    },
+    {
+     "name": "Hood River",
+     "region": "OR",
+     "nights": 2,
+     "lat": 45.70944,
+     "lon": -121.52167
+    },
+    {
+     "name": "Government Camp",
+     "region": "OR",
+     "nights": 0,
+     "lat": 45.30222,
+     "lon": -121.7525
+    },
+    {
+     "name": "Portland",
+     "region": "OR",
+     "nights": 0,
+     "lat": 45.52,
+     "lon": -122.68194
+    }
+   ],
+   "distance_m": 264862,
+   "duration_s": 14784,
+   "image": "HCRH gorge view.jpg",
+   "wiki": "Historic Columbia River Highway",
+   "readers": 8213,
+   "languages": 3,
+   "commons": "Historic Columbia River Highway",
+   "photographers": 53,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "volcanic-legacy",
+   "name": "Volcanic Legacy Scenic Byway",
+   "area": "Oregon and California",
+   "summary": "Volcano to volcano: Crater Lake, Mount Shasta and the steaming ground of Lassen.",
+   "season": "July to October, once the snow is off the high roads.",
+   "stops": [
+    {
+     "name": "Bend",
+     "region": "OR",
+     "nights": 0,
+     "lat": 44.0567,
+     "lon": -121.308
+    },
+    {
+     "name": "Crater Lake",
+     "region": "OR",
+     "nights": 1,
+     "lat": 42.91111,
+     "lon": -122.14778
+    },
+    {
+     "name": "Klamath Falls",
+     "region": "OR",
+     "nights": 1,
+     "lat": 42.24167,
+     "lon": -121.77333
+    },
+    {
+     "name": "Mount Shasta",
+     "region": "CA",
+     "nights": 1,
+     "lat": 41.31444,
+     "lon": -122.31139
+    },
+    {
+     "name": "Burney Falls",
+     "region": "CA",
+     "nights": 0,
+     "lat": 41.0124,
+     "lon": -121.6508
+    },
+    {
+     "name": "Old Station",
+     "region": "CA",
+     "nights": 0,
+     "lat": 40.6752,
+     "lon": -121.4308
+    },
+    {
+     "name": "Mineral",
+     "region": "CA",
+     "nights": 1,
+     "lat": 40.35556,
+     "lon": -121.56722
+    },
+    {
+     "name": "Chester",
+     "region": "CA",
+     "nights": 0,
+     "lat": 40.3025,
+     "lon": -121.23472
+    }
+   ],
+   "distance_m": 654713,
+   "duration_s": 33750,
+   "image": "Crater lake oregon.jpg",
+   "wiki": "Crater Lake National Park",
+   "readers": 61840,
+   "languages": 36,
+   "commons": "Volcanic Legacy Scenic Byway",
+   "photographers": 84,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "going-to-the-sun-road",
+   "name": "Going-to-the-Sun Road",
+   "area": "Montana",
+   "summary": "Across the Continental Divide at Logan Pass, carved into the cliffs of Glacier National Park.",
+   "season": "The whole road is usually open from late June or early July to mid October.",
+   "stops": [
+    {
+     "name": "Kalispell",
+     "region": "MT",
+     "nights": 0,
+     "lat": 48.23389,
+     "lon": -114.33889
+    },
+    {
+     "name": "West Glacier",
+     "region": "MT",
+     "nights": 1,
+     "lat": 48.49306,
+     "lon": -113.97861
+    },
+    {
+     "name": "Logan Pass",
+     "region": "MT",
+     "nights": 0,
+     "lat": 48.69667,
+     "lon": -113.71833
+    },
+    {
+     "name": "St. Mary",
+     "region": "MT",
+     "nights": 1,
+     "lat": 48.74278,
+     "lon": -113.4275
+    },
+    {
+     "name": "East Glacier Park",
+     "region": "MT",
+     "nights": 1,
+     "lat": 48.44417,
+     "lon": -113.23889
+    },
+    {
+     "name": "Kalispell",
+     "region": "MT",
+     "nights": 0,
+     "lat": 48.23389,
+     "lon": -114.33889
+    }
+   ],
+   "distance_m": 328452,
+   "duration_s": 20996,
+   "image": "A013, Glacier National Park, Montana, USA, 1996.jpg",
+   "wiki": "Going-to-the-Sun Road",
+   "readers": 43396,
+   "languages": 4,
+   "commons": "Going-to-the-Sun Road",
+   "photographers": 33,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "National Park Service",
+     "url": "https://www.nps.gov/glac/planyourvisit/goingtothesunroad.htm"
+    }
+   ]
+  },
+  {
+   "slug": "beartooth-yellowstone",
+   "name": "Beartooth Highway and Yellowstone",
+   "area": "Montana and Wyoming",
+   "summary": "A pass at nearly 11,000 feet, then geysers, bison and the Tetons.",
+   "season": "The Beartooth Highway is usually open from late May to mid October.",
+   "stops": [
+    {
+     "name": "Billings",
+     "region": "MT",
+     "nights": 0,
+     "lat": 45.78361,
+     "lon": -108.50611
+    },
+    {
+     "name": "Red Lodge",
+     "region": "MT",
+     "nights": 1,
+     "lat": 45.19333,
+     "lon": -109.24861
+    },
+    {
+     "name": "Cooke City",
+     "region": "MT",
+     "nights": 0,
+     "lat": 45.01583,
+     "lon": -109.89
+    },
+    {
+     "name": "Gardiner",
+     "region": "MT",
+     "nights": 2,
+     "lat": 45.06194,
+     "lon": -110.75556
+    },
+    {
+     "name": "Old Faithful",
+     "region": "WY",
+     "nights": 1,
+     "lat": 44.46047,
+     "lon": -110.82814
+    },
+    {
+     "name": "Jackson",
+     "region": "WY",
+     "nights": 2,
+     "lat": 43.47333,
+     "lon": -110.7625
+    }
+   ],
+   "distance_m": 552249,
+   "duration_s": 35604,
+   "image": "BeartoothHwy near BeartoothPass.jpg",
+   "wiki": "Beartooth Highway",
+   "readers": 41791,
+   "languages": 3,
+   "commons": "Beartooth Highway",
+   "photographers": 18,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "utah-mighty-5",
+   "name": "Utah's Mighty 5",
+   "area": "Utah",
+   "summary": "Zion, Bryce Canyon, Capitol Reef, Canyonlands and Arches, joined by Scenic Byway 12.",
+   "season": "April, May, September and October. Summers are very hot.",
+   "stops": [
+    {
+     "name": "Las Vegas",
+     "region": "NV",
+     "nights": 0,
+     "lat": 36.16917,
+     "lon": -115.14056
+    },
+    {
+     "name": "Springdale",
+     "region": "UT",
+     "nights": 2,
+     "lat": 37.1889,
+     "lon": -112.9985
+    },
+    {
+     "name": "Bryce Canyon City",
+     "region": "UT",
+     "nights": 1,
+     "lat": 37.67389,
+     "lon": -112.15694
+    },
+    {
+     "name": "Escalante",
+     "region": "UT",
+     "nights": 0,
+     "lat": 37.77028,
+     "lon": -111.60222
+    },
+    {
+     "name": "Torrey",
+     "region": "UT",
+     "nights": 1,
+     "lat": 38.29889,
+     "lon": -111.41917
+    },
+    {
+     "name": "Moab",
+     "region": "UT",
+     "nights": 3,
+     "lat": 38.5725,
+     "lon": -109.54972
+    },
+    {
+     "name": "Salt Lake City",
+     "region": "UT",
+     "nights": 0,
+     "lat": 40.76083,
+     "lon": -111.89111
+    }
+   ],
+   "distance_m": 1197614,
+   "duration_s": 56874,
+   "image": "Utah State Route 12 MC.jpg",
+   "wiki": "Utah State Route 12",
+   "readers": 6587,
+   "languages": 6,
+   "commons": "Utah State Route 12",
+   "photographers": 102,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    },
+    {
+     "kind": "official",
+     "name": "Visit Utah",
+     "url": "https://www.visitutah.com/places-to-go/parks-outdoors/the-mighty-5"
+    }
+   ]
+  },
+  {
+   "slug": "san-juan-skyway",
+   "name": "San Juan Skyway",
+   "area": "Colorado",
+   "summary": "A mountain loop over the Million Dollar Highway, with cliff dwellings at Mesa Verde.",
+   "season": "June to early October. Aspens turn gold in late September.",
+   "stops": [
+    {
+     "name": "Durango",
+     "region": "CO",
+     "nights": 0,
+     "lat": 37.2752,
+     "lon": -107.8801
+    },
+    {
+     "name": "Mancos",
+     "region": "CO",
+     "nights": 1,
+     "lat": 37.34667,
+     "lon": -108.29389
+    },
+    {
+     "name": "Telluride",
+     "region": "CO",
+     "nights": 1,
+     "lat": 37.93944,
+     "lon": -107.81806
+    },
+    {
+     "name": "Ouray",
+     "region": "CO",
+     "nights": 1,
+     "lat": 38.0275,
+     "lon": -107.67333
+    },
+    {
+     "name": "Silverton",
+     "region": "CO",
+     "nights": 1,
+     "lat": 37.81167,
+     "lon": -107.66444
+    },
+    {
+     "name": "Durango",
+     "region": "CO",
+     "nights": 0,
+     "lat": 37.2752,
+     "lon": -107.8801
+    }
+   ],
+   "distance_m": 478349,
+   "duration_s": 26995,
+   "image": "Silverton (Colorado) city limit sign.JPG",
+   "wiki": "U.S. Route 550",
+   "readers": 70041,
+   "languages": 3,
+   "commons": "Million Dollar Highway",
+   "photographers": 82,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "trail-ridge-road",
+   "name": "Trail Ridge Road",
+   "area": "Colorado",
+   "summary": "Above the treeline in Rocky Mountain National Park, on one of the highest paved roads in the country.",
+   "season": "Usually open from late May to mid October.",
+   "stops": [
+    {
+     "name": "Denver",
+     "region": "CO",
+     "nights": 0,
+     "lat": 39.74,
+     "lon": -104.99
+    },
+    {
+     "name": "Estes Park",
+     "region": "CO",
+     "nights": 2,
+     "lat": 40.38083,
+     "lon": -105.52222
+    },
+    {
+     "name": "Grand Lake",
+     "region": "CO",
+     "nights": 1,
+     "lat": 40.25056,
+     "lon": -105.82444
+    },
+    {
+     "name": "Denver",
+     "region": "CO",
+     "nights": 0,
+     "lat": 39.74,
+     "lon": -104.99
+    }
+   ],
+   "distance_m": 344053,
+   "duration_s": 20942,
+   "image": "Trail Ridge Road, Rocky Mountains National Park 20110824 1.jpg",
+   "wiki": "Trail Ridge Road",
+   "readers": 14854,
+   "languages": 4,
+   "commons": "Rocky Mountain National Park",
+   "photographers": 78,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "red-rock-grand-canyon",
+   "name": "Sedona to the Grand Canyon",
+   "area": "Arizona",
+   "summary": "Red rock buttes, Oak Creek Canyon and the South Rim, ending at Horseshoe Bend.",
+   "season": "March to May and September to November.",
+   "stops": [
+    {
+     "name": "Phoenix",
+     "region": "AZ",
+     "nights": 0,
+     "lat": 33.44833,
+     "lon": -112.07389
+    },
+    {
+     "name": "Sedona",
+     "region": "AZ",
+     "nights": 2,
+     "lat": 34.86972,
+     "lon": -111.76111
+    },
+    {
+     "name": "Flagstaff",
+     "region": "AZ",
+     "nights": 1,
+     "lat": 35.18056,
+     "lon": -111.62
+    },
+    {
+     "name": "Grand Canyon Village",
+     "region": "AZ",
+     "nights": 1,
+     "lat": 36.04917,
+     "lon": -112.15667
+    },
+    {
+     "name": "Cameron",
+     "region": "AZ",
+     "nights": 0,
+     "lat": 35.87222,
+     "lon": -111.42444
+    },
+    {
+     "name": "Page",
+     "region": "AZ",
+     "nights": 0,
+     "lat": 36.91417,
+     "lon": -111.50333
+    }
+   ],
+   "distance_m": 619145,
+   "duration_s": 33403,
+   "image": "Cathedral Rock at Red Rock Crossing.jpg",
+   "wiki": "Sedona, Arizona",
+   "readers": 200729,
+   "languages": 55,
+   "commons": "Sedona, Arizona",
+   "photographers": 134,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "loneliest-road",
+   "name": "The Loneliest Road in America",
+   "area": "Nevada",
+   "summary": "US 50 across the Great Basin, by way of a singing sand dune and old silver towns.",
+   "season": "April to October.",
+   "stops": [
+    {
+     "name": "Carson City",
+     "region": "NV",
+     "nights": 0,
+     "lat": 39.16444,
+     "lon": -119.76694
+    },
+    {
+     "name": "Fallon",
+     "region": "NV",
+     "nights": 0,
+     "lat": 39.46806,
+     "lon": -118.76222
+    },
+    {
+     "name": "Austin",
+     "region": "NV",
+     "nights": 1,
+     "lat": 39.49194,
+     "lon": -117.07028
+    },
+    {
+     "name": "Eureka",
+     "region": "NV",
+     "nights": 0,
+     "lat": 39.50556,
+     "lon": -115.96444
+    },
+    {
+     "name": "Ely",
+     "region": "NV",
+     "nights": 1,
+     "lat": 39.25333,
+     "lon": -114.87722
+    },
+    {
+     "name": "Baker",
+     "region": "NV",
+     "nights": 1,
+     "lat": 39.01444,
+     "lon": -114.12639
+    }
+   ],
+   "distance_m": 614928,
+   "duration_s": 27675,
+   "image": "U.S. Route 50.jpg",
+   "wiki": "U.S. Route 50 in Nevada",
+   "readers": 43223,
+   "languages": 3,
+   "commons": "U.S. Route 50 in Nevada",
+   "photographers": 74,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Travel Nevada",
+     "url": "https://travelnevada.com/road-trips/loneliest-road-in-america/"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Loneliest_Road_in_America"
+    }
+   ]
+  },
+  {
+   "slug": "eastern-sierra",
+   "name": "Eastern Sierra on US 395",
+   "area": "California and Nevada",
+   "summary": "Mount Whitney from Lone Pine, hot springs near Mammoth and the tufa towers of Mono Lake.",
+   "season": "May to October.",
+   "stops": [
+    {
+     "name": "Los Angeles",
+     "region": "CA",
+     "nights": 0,
+     "lat": 34.05,
+     "lon": -118.25
+    },
+    {
+     "name": "Lone Pine",
+     "region": "CA",
+     "nights": 1,
+     "lat": 36.60611,
+     "lon": -118.07944
+    },
+    {
+     "name": "Bishop",
+     "region": "CA",
+     "nights": 1,
+     "lat": 37.36667,
+     "lon": -118.39583
+    },
+    {
+     "name": "Mammoth Lakes",
+     "region": "CA",
+     "nights": 2,
+     "lat": 37.62726,
+     "lon": -118.98994
+    },
+    {
+     "name": "Lee Vining",
+     "region": "CA",
+     "nights": 0,
+     "lat": 37.955,
+     "lon": -119.12833
+    },
+    {
+     "name": "Bridgeport",
+     "region": "CA",
+     "nights": 0,
+     "lat": 38.25056,
+     "lon": -119.23139
+    },
+    {
+     "name": "Reno",
+     "region": "NV",
+     "nights": 0,
+     "lat": 39.52611,
+     "lon": -119.8125
+    }
+   ],
+   "distance_m": 796911,
+   "duration_s": 38338,
+   "image": "US395descending intobishop.JPG",
+   "wiki": "U.S. Route 395 in California",
+   "readers": 21740,
+   "languages": 2,
+   "commons": "U.S. Route 395 in California",
+   "photographers": 128,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "Mono County Tourism",
+     "url": "https://www.monocounty.org/things-to-do/sightseeing/"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/U.S._Highway_395"
+    }
+   ]
+  },
+  {
+   "slug": "seward-highway",
+   "name": "Seward Highway",
+   "area": "Alaska",
+   "summary": "Along Turnagain Arm and through the Chugach Mountains to Kenai Fjords.",
+   "season": "Mid May to mid September.",
+   "stops": [
+    {
+     "name": "Anchorage",
+     "region": "AK",
+     "nights": 0,
+     "lat": 61.21667,
+     "lon": -149.89361
+    },
+    {
+     "name": "Girdwood",
+     "region": "AK",
+     "nights": 1,
+     "lat": 60.9425,
+     "lon": -149.16639
+    },
+    {
+     "name": "Seward",
+     "region": "AK",
+     "nights": 2,
+     "lat": 60.12444,
+     "lon": -149.43333
+    },
+    {
+     "name": "Homer",
+     "region": "AK",
+     "nights": 2,
+     "lat": 59.64306,
+     "lon": -151.52583
+    }
+   ],
+   "distance_m": 472619,
+   "duration_s": 24512,
+   "image": "SewardHwyMM97.jpg",
+   "wiki": "Seward Highway",
+   "readers": 8914,
+   "languages": 8,
+   "commons": "Seward Highway",
+   "photographers": 84,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "route-66",
+   "name": "Route 66",
+   "area": "Chicago to Los Angeles",
+   "summary": "Neon signs, diners and ghost towns on the Mother Road, a hundred years old in 2026.",
+   "season": "April to June, September and October.",
+   "stops": [
+    {
+     "name": "Chicago",
+     "region": "IL",
+     "nights": 0,
+     "lat": 41.88194,
+     "lon": -87.62778
+    },
+    {
+     "name": "Springfield",
+     "region": "IL",
+     "nights": 0,
+     "lat": 39.7975,
+     "lon": -89.645
+    },
+    {
+     "name": "St. Louis",
+     "region": "MO",
+     "nights": 1,
+     "lat": 38.62722,
+     "lon": -90.19778
+    },
+    {
+     "name": "Springfield",
+     "region": "MO",
+     "nights": 1,
+     "lat": 37.21528,
+     "lon": -93.29833
+    },
+    {
+     "name": "Tulsa",
+     "region": "OK",
+     "nights": 1,
+     "lat": 36.13139,
+     "lon": -95.93722
+    },
+    {
+     "name": "Oklahoma City",
+     "region": "OK",
+     "nights": 1,
+     "lat": 35.46861,
+     "lon": -97.52139
+    },
+    {
+     "name": "Amarillo",
+     "region": "TX",
+     "nights": 1,
+     "lat": 35.19917,
+     "lon": -101.84528
+    },
+    {
+     "name": "Tucumcari",
+     "region": "NM",
+     "nights": 1,
+     "lat": 35.17,
+     "lon": -103.72556
+    },
+    {
+     "name": "Albuquerque",
+     "region": "NM",
+     "nights": 1,
+     "lat": 35.08444,
+     "lon": -106.65167
+    },
+    {
+     "name": "Winslow",
+     "region": "AZ",
+     "nights": 1,
+     "lat": 35.02444,
+     "lon": -110.71944
+    },
+    {
+     "name": "Kingman",
+     "region": "AZ",
+     "nights": 1,
+     "lat": 35.217,
+     "lon": -114.0105
+    },
+    {
+     "name": "Santa Monica",
+     "region": "CA",
+     "nights": 0,
+     "lat": 34.02194,
+     "lon": -118.48139
+    }
+   ],
+   "distance_m": 3486863,
+   "duration_s": 140107,
+   "image": "Route66 2004.jpg",
+   "wiki": "U.S. Route 66",
+   "readers": 832211,
+   "languages": 45,
+   "commons": "U.S. Route 66",
+   "photographers": 174,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Route_66"
+    }
+   ]
+  },
+  {
+   "slug": "black-hills",
+   "name": "Badlands and Black Hills",
+   "area": "South Dakota",
+   "summary": "Badlands, bison in Custer State Park, the Needles and Mount Rushmore.",
+   "season": "May to October. The Needles Highway closes in winter.",
+   "stops": [
+    {
+     "name": "Rapid City",
+     "region": "SD",
+     "nights": 0,
+     "lat": 44.07139,
+     "lon": -103.22083
+    },
+    {
+     "name": "Wall",
+     "region": "SD",
+     "nights": 1,
+     "lat": 44.00083,
+     "lon": -102.24639
+    },
+    {
+     "name": "Keystone",
+     "region": "SD",
+     "nights": 0,
+     "lat": 43.87944,
+     "lon": -103.42667
+    },
+    {
+     "name": "Custer State Park",
+     "region": "SD",
+     "nights": 0,
+     "lat": 43.7643,
+     "lon": -103.3808
+    },
+    {
+     "name": "Sylvan Lake",
+     "region": "SD",
+     "nights": 0,
+     "lat": 43.8459,
+     "lon": -103.5642
+    },
+    {
+     "name": "Custer",
+     "region": "SD",
+     "nights": 2,
+     "lat": 43.76667,
+     "lon": -103.59889
+    },
+    {
+     "name": "Deadwood",
+     "region": "SD",
+     "nights": 1,
+     "lat": 44.37583,
+     "lon": -103.73694
+    },
+    {
+     "name": "Rapid City",
+     "region": "SD",
+     "nights": 0,
+     "lat": 44.07139,
+     "lon": -103.22083
+    }
+   ],
+   "distance_m": 447577,
+   "duration_s": 23968,
+   "image": "Needles Highway 05.jpg",
+   "wiki": "Black Hills",
+   "readers": 160777,
+   "languages": 54,
+   "commons": "Black Hills",
+   "photographers": 155,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: National Scenic Byway",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "north-shore",
+   "name": "North Shore of Lake Superior",
+   "area": "Minnesota",
+   "summary": "Highway 61 from Duluth to the border, by Split Rock Lighthouse and one waterfall after another.",
+   "season": "June to mid October. Leaves peak from late September.",
+   "stops": [
+    {
+     "name": "Duluth",
+     "region": "MN",
+     "nights": 0,
+     "lat": 46.78444,
+     "lon": -92.10528
+    },
+    {
+     "name": "Two Harbors",
+     "region": "MN",
+     "nights": 0,
+     "lat": 47.02528,
+     "lon": -91.67389
+    },
+    {
+     "name": "Silver Bay",
+     "region": "MN",
+     "nights": 0,
+     "lat": 47.2925,
+     "lon": -91.27278
+    },
+    {
+     "name": "Grand Marais",
+     "region": "MN",
+     "nights": 2,
+     "lat": 47.75028,
+     "lon": -90.33444
+    },
+    {
+     "name": "Grand Portage",
+     "region": "MN",
+     "nights": 0,
+     "lat": 47.96389,
+     "lon": -89.68472
+    }
+   ],
+   "distance_m": 237908,
+   "duration_s": 12096,
+   "image": "Downtown Grand Marais from MN 61.JPG",
+   "wiki": "Minnesota State Highway 61",
+   "readers": 8759,
+   "languages": 3,
+   "commons": "Minnesota State Highway 61",
+   "photographers": 67,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "natchez-trace",
+   "name": "Natchez Trace Parkway",
+   "area": "Tennessee, Alabama and Mississippi",
+   "summary": "444 miles without a traffic light or billboard, on a path thousands of years old.",
+   "season": "March to May, October and November.",
+   "stops": [
+    {
+     "name": "Nashville",
+     "region": "TN",
+     "nights": 0,
+     "lat": 36.16222,
+     "lon": -86.77444
+    },
+    {
+     "name": "Leiper's Fork",
+     "region": "TN",
+     "nights": 0,
+     "lat": 35.8959,
+     "lon": -86.9958
+    },
+    {
+     "name": "Collinwood",
+     "region": "TN",
+     "nights": 0,
+     "lat": 35.1743,
+     "lon": -87.7373
+    },
+    {
+     "name": "Tupelo",
+     "region": "MS",
+     "nights": 1,
+     "lat": 34.25972,
+     "lon": -88.72583
+    },
+    {
+     "name": "Kosciusko",
+     "region": "MS",
+     "nights": 0,
+     "lat": 33.05806,
+     "lon": -89.58833
+    },
+    {
+     "name": "Ridgeland",
+     "region": "MS",
+     "nights": 1,
+     "lat": 32.42,
+     "lon": -90.125
+    },
+    {
+     "name": "Port Gibson",
+     "region": "MS",
+     "nights": 0,
+     "lat": 31.961,
+     "lon": -90.984
+    },
+    {
+     "name": "Emerald Mound",
+     "region": "MS",
+     "nights": 0,
+     "lat": 31.636,
+     "lon": -91.2471
+    },
+    {
+     "name": "Natchez",
+     "region": "MS",
+     "nights": 0,
+     "lat": 31.56028,
+     "lon": -91.40333
+    }
+   ],
+   "distance_m": 783425,
+   "duration_s": 42661,
+   "image": "Natchez-Trace-Parkway-Highsmith.jpeg",
+   "wiki": "Natchez Trace Parkway",
+   "readers": 36080,
+   "languages": 4,
+   "commons": "Natchez Trace Parkway",
+   "photographers": 70,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Natchez_Trace_Parkway"
+    }
+   ]
+  },
+  {
+   "slug": "blue-ridge-parkway",
+   "name": "Blue Ridge Parkway",
+   "area": "Virginia and North Carolina",
+   "summary": "Along the crest of the Appalachians from Shenandoah to the Great Smoky Mountains.",
+   "season": "April to early November. Parts close for snow and for storm repairs, so check with the park first.",
+   "stops": [
+    {
+     "name": "Waynesboro",
+     "region": "VA",
+     "nights": 0,
+     "lat": 38.07,
+     "lon": -78.89444
+    },
+    {
+     "name": "Otter Creek",
+     "region": "VA",
+     "nights": 0,
+     "lat": 37.5755,
+     "lon": -79.3384
+    },
+    {
+     "name": "Peaks of Otter",
+     "region": "VA",
+     "nights": 0,
+     "lat": 37.4481,
+     "lon": -79.6046
+    },
+    {
+     "name": "Roanoke",
+     "region": "VA",
+     "nights": 1,
+     "lat": 37.27056,
+     "lon": -79.9425
+    },
+    {
+     "name": "Mabry Mill",
+     "region": "VA",
+     "nights": 0,
+     "lat": 36.7509,
+     "lon": -80.406
+    },
+    {
+     "name": "Doughton Park",
+     "region": "NC",
+     "nights": 0,
+     "lat": 36.4301,
+     "lon": -81.155
+    },
+    {
+     "name": "Blowing Rock",
+     "region": "NC",
+     "nights": 1,
+     "lat": 36.12972,
+     "lon": -81.67056
+    },
+    {
+     "name": "Little Switzerland",
+     "region": "NC",
+     "nights": 0,
+     "lat": 35.8493,
+     "lon": -82.0904
+    },
+    {
+     "name": "Craggy Gardens",
+     "region": "NC",
+     "nights": 0,
+     "lat": 35.7003,
+     "lon": -82.3796
+    },
+    {
+     "name": "Asheville",
+     "region": "NC",
+     "nights": 2,
+     "lat": 35.59556,
+     "lon": -82.55194
+    },
+    {
+     "name": "Pisgah Inn",
+     "region": "NC",
+     "nights": 0,
+     "lat": 35.4029,
+     "lon": -82.7538
+    },
+    {
+     "name": "Cherokee",
+     "region": "NC",
+     "nights": 0,
+     "lat": 35.47694,
+     "lon": -83.32056
+    }
+   ],
+   "distance_m": 750914,
+   "duration_s": 44598,
+   "image": "Blue Ridge Parkway-27527.jpg",
+   "wiki": "Blue Ridge Parkway",
+   "readers": 81396,
+   "languages": 10,
+   "commons": "Blue Ridge Parkway",
+   "photographers": 56,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/Blue_Ridge_Parkway"
+    }
+   ]
+  },
+  {
+   "slug": "overseas-highway",
+   "name": "Overseas Highway",
+   "area": "Florida",
+   "summary": "Island to island across the Keys, over the Seven Mile Bridge to Key West.",
+   "season": "December to April. Hurricane season runs from June to November.",
+   "stops": [
+    {
+     "name": "Miami",
+     "region": "FL",
+     "nights": 0,
+     "lat": 25.77417,
+     "lon": -80.19361
+    },
+    {
+     "name": "Key Largo",
+     "region": "FL",
+     "nights": 1,
+     "lat": 25.12361,
+     "lon": -80.43
+    },
+    {
+     "name": "Islamorada",
+     "region": "FL",
+     "nights": 0,
+     "lat": 24.93583,
+     "lon": -80.61361
+    },
+    {
+     "name": "Marathon",
+     "region": "FL",
+     "nights": 1,
+     "lat": 24.73889,
+     "lon": -81.00333
+    },
+    {
+     "name": "Key West",
+     "region": "FL",
+     "nights": 0,
+     "lat": 24.555,
+     "lon": -81.78194
+    }
+   ],
+   "distance_m": 259458,
+   "duration_s": 14995,
+   "image": "Florida Keys 2007.jpg",
+   "wiki": "Overseas Highway",
+   "readers": 59297,
+   "languages": 10,
+   "commons": "Overseas Highway",
+   "photographers": 64,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "outer-banks",
+   "name": "Outer Banks",
+   "area": "North Carolina",
+   "summary": "Dunes, wild beaches and tall lighthouses, linked by ferries.",
+   "season": "May to October. Watch the forecast during hurricane season.",
+   "stops": [
+    {
+     "name": "Nags Head",
+     "region": "NC",
+     "nights": 0,
+     "lat": 35.93194,
+     "lon": -75.615
+    },
+    {
+     "name": "Hatteras",
+     "region": "NC",
+     "nights": 1,
+     "lat": 35.21944,
+     "lon": -75.69028
+    },
+    {
+     "name": "Ocracoke",
+     "region": "NC",
+     "nights": 1,
+     "lat": 35.11278,
+     "lon": -75.97583
+    },
+    {
+     "name": "Beaufort",
+     "region": "NC",
+     "nights": 0,
+     "lat": 34.7225,
+     "lon": -76.65028
+    }
+   ],
+   "distance_m": 235924,
+   "duration_s": 22770,
+   "image": "Approaching Rodanthe, Outer Banks, North Carolina, Highway 12 (14267908689).jpg",
+   "wiki": "Outer Banks",
+   "readers": 198217,
+   "languages": 21,
+   "commons": "Outer Banks",
+   "photographers": 76,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: National Scenic Byway",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "white-mountains",
+   "name": "White Mountains and the Kancamagus",
+   "area": "New Hampshire",
+   "summary": "New England's best known foliage drive, through three mountain notches.",
+   "season": "May to October. Leaves peak from late September to mid October.",
+   "stops": [
+    {
+     "name": "Concord",
+     "region": "NH",
+     "nights": 0,
+     "lat": 43.20667,
+     "lon": -71.53806
+    },
+    {
+     "name": "Lincoln",
+     "region": "NH",
+     "nights": 1,
+     "lat": 44.05111,
+     "lon": -71.65722
+    },
+    {
+     "name": "Conway",
+     "region": "NH",
+     "nights": 0,
+     "lat": 44.00861,
+     "lon": -71.07167
+    },
+    {
+     "name": "Jackson",
+     "region": "NH",
+     "nights": 1,
+     "lat": 44.15694,
+     "lon": -71.18
+    },
+    {
+     "name": "Franconia",
+     "region": "NH",
+     "nights": 0,
+     "lat": 44.18417,
+     "lon": -71.66139
+    },
+    {
+     "name": "Lincoln",
+     "region": "NH",
+     "nights": 0,
+     "lat": 44.05111,
+     "lon": -71.65722
+    }
+   ],
+   "distance_m": 290711,
+   "duration_s": 16879,
+   "image": "Lincoln NH.JPG",
+   "wiki": "New Hampshire Route 112",
+   "readers": 12983,
+   "languages": 2,
+   "commons": "New Hampshire Route 112",
+   "photographers": 13,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: National Scenic Byway",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    }
+   ]
+  },
+  {
+   "slug": "maine-coast",
+   "name": "Maine Coast to Acadia",
+   "area": "Maine",
+   "summary": "Lobster harbours up US 1 to the pink granite of Acadia National Park.",
+   "season": "June to mid October.",
+   "stops": [
+    {
+     "name": "Portland",
+     "region": "ME",
+     "nights": 0,
+     "lat": 43.64722,
+     "lon": -70.17167
+    },
+    {
+     "name": "Boothbay Harbor",
+     "region": "ME",
+     "nights": 1,
+     "lat": 43.85056,
+     "lon": -69.62778
+    },
+    {
+     "name": "Rockland",
+     "region": "ME",
+     "nights": 0,
+     "lat": 44.125,
+     "lon": -69.13167
+    },
+    {
+     "name": "Camden",
+     "region": "ME",
+     "nights": 1,
+     "lat": 44.24306,
+     "lon": -69.11
+    },
+    {
+     "name": "Jordan Pond",
+     "region": "ME",
+     "nights": 0,
+     "lat": 44.3313,
+     "lon": -68.2545
+    },
+    {
+     "name": "Bar Harbor",
+     "region": "ME",
+     "nights": 3,
+     "lat": 44.38556,
+     "lon": -68.275
+    }
+   ],
+   "distance_m": 336625,
+   "duration_s": 22254,
+   "image": "Acadia National Park 02.JPG",
+   "wiki": "Acadia National Park",
+   "readers": 166707,
+   "languages": 42,
+   "commons": "Acadia National Park",
+   "photographers": 76,
+   "proof": [
+    {
+     "kind": "official",
+     "name": "US DOT: All-American Road",
+     "url": "https://fhwaapps.fhwa.dot.gov/bywaysp"
+    },
+    {
+     "kind": "guide",
+     "name": "Wikivoyage",
+     "url": "https://en.wikivoyage.org/wiki/U.S._Highway_1"
+    }
+   ]
+  }
+ ]
+}

@@ -1,7 +1,8 @@
 """Work out a few different ways to drive the trip and say which suits the filters best."""
 
 import logging
-from concurrent.futures import ThreadPoolExecutor
+import math
+from concurrent.futures import ThreadPoolExecutor, wait
 
 from . import catalog, itinerary, places, routing
 from .http import NoRoad, ServiceError
@@ -20,35 +21,60 @@ REACH_M = 50_000
 
 def compare(stops, prefs):
     """Return (options, notes). Options are sorted with the recommended one first."""
+    return finish(compare_steps(stops, prefs))
+
+
+def finish(steps):
+    """Run a generator that yields progress to its end and return its result."""
+    while True:
+        try:
+            next(steps)
+        except StopIteration as end:
+            return end.value
+
+
+def compare_steps(stops, prefs):
+    """Same as `compare`, but yields the share of the work done (0 to 1) along the way."""
     points = [(stop["lat"], stop["lon"]) for stop in stops]
+    yield 0.03
     guide = routing.osrm(points)
+    yield 0.14
     categories = catalog.sight_categories(prefs["interests"])
     vias = _pick_vias(points, guide, categories, prefs["detour_km"] * 1000) if categories else []
     avoid = set(prefs["avoid"])
     rules = {"tolls": "tolls" not in avoid, "ferries": "ferries" not in avoid}
     keep_off = "highways" in avoid
+    pieces_done = []
+
+    def tick():
+        pieces_done.append(1)
+
+    yield 0.22
 
     def fastest(via=()):
         """The quickest road past `via` that keeps to the avoid rules."""
         if keep_off:
-            return routing.valhalla(points, guide, vias=via, highways=False, **rules)
+            return routing.valhalla(points, guide, vias=via, highways=False, tick=tick, **rules)
         if not via:
-            return routing.follow(points, guide, **rules)
+            return routing.follow(points, guide, tick=tick, **rules)
         order = sorted([(at, p, True) for at, p in zip(guide.stops, points)] + [(at, (lat, lon), False) for lat, lon, at in via])
         path = routing.osrm([p for _, p, _ in order])
         passed = [(*p, at) for at, (_, p, real) in zip(path.stops, order) if not real]
         path.stops = [at for at, (_, _, real) in zip(path.stops, order) if real]
-        return routing.follow(points, path, vias=passed, **rules)
+        return routing.follow(points, path, vias=passed, tick=tick, **rules)
 
     jobs = {"direct": fastest}
     if vias:
         jobs["sights"] = lambda: fastest([(via["lat"], via["lon"], via["pos"]) for via in vias])
     if not keep_off:
-        jobs["backroads"] = lambda: routing.valhalla(points, guide, highways=False, **rules)
+        jobs["backroads"] = lambda: routing.valhalla(points, guide, highways=False, tick=tick, **rules)
 
     routes, notes = {}, []
+    expected = len(jobs) * math.ceil(guide.track.length / routing.PIECE_M)
     with ThreadPoolExecutor(3) as pool:
         waiting = {key: pool.submit(job) for key, job in jobs.items()}
+        while wait(waiting.values(), timeout=0.3).not_done:
+            yield 0.22 + 0.66 * min(1, len(pieces_done) / expected)
         for key, future in waiting.items():
             try:
                 routes[key] = future.result()
@@ -73,7 +99,10 @@ def compare(stops, prefs):
         ):
             del routes[key]
 
-    options = [_describe(key, route, vias if key == "sights" else [], categories, prefs) for key, route in routes.items()]
+    options = []
+    for key, route in routes.items():
+        yield 0.88 + 0.12 * len(options) / len(routes)
+        options.append(_describe(key, route, vias if key == "sights" else [], categories, prefs))
     _rank(options, prefs)
     return options, notes
 

@@ -17,11 +17,18 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="top">
     <a class="brand" href="{% url 'planner' %}"><svg aria-hidden="true"><use href="#i-road"/></svg>RoadQuest</a>
+    <div class="switch" id="units" role="radiogroup" aria-label="Distances in">
+      <label title="Kilometres"><input type="radio" name="units" value="km" aria-label="Kilometres"{% if units != "mi" %} checked{% endif %}><span>km</span></label>
+      <label title="Miles"><input type="radio" name="units" value="mi" aria-label="Miles"{% if units == "mi" %} checked{% endif %}><span>miles</span></label>
+    </div>
     <nav aria-label="Main">
       <a href="{% url 'planner' %}">Plan</a>
+      <a href="{% url 'classics' %}">Classic trips</a>
       <a href="{% url 'trips' %}">My trips</a>
     </nav>
   </header>
   {% block content %}{% endblock %}
+  <script defer src="{% static 'planner/common.js' %}"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

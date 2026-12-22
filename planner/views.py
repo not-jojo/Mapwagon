@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 
 from django.core.cache import cache
 from django.db import transaction
-from django.http import Http404, JsonResponse
+from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_GET, require_POST
@@ -13,20 +13,44 @@ from django.views.decorators.http import require_GET, require_POST
 from .forms import PrefsForm, clean_stops
 from .models import Place, Trip
 from .security import new_owner, owner_of, rate_limited, remember_owner
-from .services import catalog, geocode, itinerary, options, routing
+from .services import catalog, classics, geocode, itinerary, options, routing
 from .services.geo import haversine
 from .services.http import ServiceError
 
 log = logging.getLogger("planner")
 MAX_TRIP_M = 12_000_000
+UNITS_COOKIE = "rq_units"  # set by the switch at the top of every page
+STREAM = "application/x-ndjson"
 
 
 def planner(request):
+    classic = classics.find(request.GET.get("classic"))
     context = {
         "interests": [(key, label) for key, (label, _) in catalog.INTERESTS.items()],
         "stays": catalog.STAYS.items(),
+        "classic": classic and {"name": classic["name"], "stops": classic["stops"]},
+        "units": _units(request),
     }
     return render(request, "planner/planner.html", context)
+
+
+@require_GET
+def classic_trips(request):
+    country = request.GET.get("in", "")
+    context = {
+        "trips": classics.listed(country),
+        "country": country if country in classics.COUNTRIES else "",
+        "countries": classics.COUNTRIES.items(),
+        "checked": classics.checked(),
+        "units": _units(request),
+    }
+    return render(request, "planner/classics.html", context)
+
+
+def _units(request, saved="km"):
+    """The reader's own choice wins over the units a trip was planned in."""
+    chosen = request.COOKIES.get(UNITS_COOKIE)
+    return chosen if chosen in ("km", "mi") else saved
 
 
 @require_GET
@@ -54,6 +78,7 @@ def _body(request):
 @require_POST
 @rate_limited("routes", 40, 3600)
 def find_routes(request):
+    """Compare routes. Sends progress line by line when the page asks for it."""
     try:
         data = _body(request)
         stops = clean_stops(data.get("stops"))
@@ -61,26 +86,57 @@ def find_routes(request):
         form = PrefsForm(prefs if isinstance(prefs, dict) else {})
         if not form.is_valid():
             raise ValueError(form.first_error())
-        prefs = form.as_prefs()
-        for stop in stops:
-            if "lat" not in stop:
-                found = geocode.locate(stop["name"])
-                if not found:
-                    raise ValueError(f"Could not find “{stop['name']}” in Canada or the United States.")
-                stop.update(name=found["name"], region=found.get("region", ""), lat=found["lat"], lon=found["lon"])
-        for a, b in zip(stops, stops[1:]):
-            if haversine(a["lat"], a["lon"], b["lat"], b["lon"]) < 500:
-                raise ValueError(f"“{a['name']}” and “{b['name']}” are the same place.")
-        if sum(haversine(a["lat"], a["lon"], b["lat"], b["lon"]) for a, b in zip(stops, stops[1:])) > MAX_TRIP_M:
-            raise ValueError("That trip is too long to plan in one go. Split it into two trips.")
-        if data.get("best_order") and len(stops) > 3:
-            order = routing.best_order([(stop["lat"], stop["lon"]) for stop in stops])
-            stops = [stops[index] for index in order]
-        found, notes = options.compare(stops, prefs)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=400)
+    steps = _find_steps(stops, form.as_prefs(), bool(data.get("best_order")))
+    if STREAM in request.headers.get("Accept", ""):
+        response = StreamingHttpResponse(_progress_lines(steps), content_type=STREAM)
+        response["Cache-Control"] = "no-store"
+        response["X-Accel-Buffering"] = "no"
+        return response
+    try:
+        return JsonResponse(options.finish(steps))
     except ValueError as error:
         return JsonResponse({"error": str(error)}, status=400)
     except ServiceError as error:
         return JsonResponse({"error": str(error)}, status=503)
+
+
+def _progress_lines(steps):
+    """One JSON object per line: any number of {"progress": 0 to 1}, then "done" or "error"."""
+
+    def line(**content):
+        return json.dumps(content) + "\n"
+
+    try:
+        while True:
+            yield line(progress=round(next(steps), 3))
+    except StopIteration as end:
+        yield line(done=end.value)
+    except (ValueError, ServiceError) as error:
+        yield line(error=str(error))
+    except Exception:  # the reply has started, so the normal error page is no longer possible
+        log.exception("finding routes failed")
+        yield line(error="Something went wrong. Try again in a minute.")
+
+
+def _find_steps(stops, prefs, best_order):
+    yield 0.01
+    for stop in stops:
+        if "lat" not in stop:
+            found = geocode.locate(stop["name"])
+            if not found:
+                raise ValueError(f"Could not find “{stop['name']}” in Canada or the United States.")
+            stop.update(name=found["name"], region=found.get("region", ""), lat=found["lat"], lon=found["lon"])
+    for a, b in zip(stops, stops[1:]):
+        if haversine(a["lat"], a["lon"], b["lat"], b["lon"]) < 500:
+            raise ValueError(f"“{a['name']}” and “{b['name']}” are the same place.")
+    if sum(haversine(a["lat"], a["lon"], b["lat"], b["lon"]) for a, b in zip(stops, stops[1:])) > MAX_TRIP_M:
+        raise ValueError("That trip is too long to plan in one go. Split it into two trips.")
+    if best_order and len(stops) > 3:
+        order = routing.best_order([(stop["lat"], stop["lon"]) for stop in stops])
+        stops = [stops[index] for index in order]
+    found, notes = yield from options.compare_steps(stops, prefs)
 
     token = secrets.token_urlsafe(12)
     cache.set(f"routes:{token}", {"stops": stops, "prefs": prefs, "options": found}, 60 * 60 * 6)
@@ -88,7 +144,7 @@ def find_routes(request):
         {**{key: value for key, value in option.items() if key not in ("route", "score")}, "line": option["route"]["line"]}
         for option in found
     ]
-    return JsonResponse({"token": token, "stops": stops, "options": public, "notes": notes})
+    return {"token": token, "stops": stops, "options": public, "notes": notes}
 
 
 @require_POST
@@ -105,6 +161,10 @@ def create_trip(request):
     stops, prefs = saved["stops"], saved["prefs"]
     route = routing.Route.from_json(option["route"])
     plan = itinerary.build(route, stops, prefs, option["via"])
+    try:
+        itinerary.add_road_access(route.track, plan, prefs)
+    except (ServiceError, ValueError):  # the plan is still good; links then keep to the route
+        log.warning("road access lookup failed")
     owner = owner_of(request) or new_owner()
     title = f"{stops[0]['name']} to {stops[-1]['name']}"
     if stops[0]["name"] == stops[-1]["name"]:
@@ -128,23 +188,55 @@ def _can_edit(request, trip):
     return bool(owner) and secrets.compare_digest(owner, trip.owner) or request.user.is_staff
 
 
-def _google_maps(day, track):
-    """Directions for one day. Google accepts nine places between the ends."""
-    ends = [track.point_at(day["start"]), track.point_at(day["end"])]
-    if day["stay"]:
-        ends[1] = (day["stay"]["lat"], day["stay"]["lon"])
-    points = [(item["lat"], item["lon"]) for item in day["items"]][:9]
-    query = {"api": 1, "origin": "%.5f,%.5f" % ends[0], "destination": "%.5f,%.5f" % ends[1], "travelmode": "driving"}
-    if points:
-        query["waypoints"] = "|".join("%.5f,%.5f" % point for point in points)
+GOOGLE_STOPS = 9  # Google accepts nine places between the ends
+
+
+def _google_maps(points, avoid=()):
+    query = {"api": 1, "destination": "%.5f,%.5f" % points[-1], "travelmode": "driving"}
+    if len(points) > 1:
+        query["origin"] = "%.5f,%.5f" % points[0]
+    if len(points) > 2:
+        query["waypoints"] = "|".join("%.5f,%.5f" % point for point in points[1:-1])
+    if avoid:
+        query["avoid"] = ",".join(avoid)
     return "https://www.google.com/maps/dir/?" + urlencode(query)
 
 
+def _day_links(trip, track, day, bed_before):
+    """Google Maps links for one day, in parts when there are too many stops for one."""
+    plan = trip.plan
+    bed = day["stay"] and itinerary.drive_to(track, plan, day["stay"])
+    if day["kind"] == "stay":
+        if not day["items"]:
+            return []
+        home = bed or (day["lat"], day["lon"])
+        ends = home, home
+    else:
+        ends = bed_before or track.point_at(day["start"]), bed or track.point_at(day["end"])
+    points = [ends[0], *(itinerary.drive_to(track, plan, item) for item in day["items"]), ends[1]]
+    avoid = set(trip.prefs.get("avoid", []))
+    if trip.prefs.get("option") == "Back roads":
+        avoid.add("highways")
+    step = GOOGLE_STOPS + 1
+    parts = [points[at : at + step + 1] for at in range(0, len(points) - 1, step)]
+    return [_google_maps(part, sorted(avoid)) for part in parts]
+
+
+def _with_directions(track, plan, place):
+    return place and {**place, "directions": _google_maps([itinerary.drive_to(track, plan, place)])}
+
+
 def _trip_context(request, trip):
-    route = routing.Route.from_json(trip.route)
-    days, pins = [], []
-    for day in trip.plan["days"]:
-        days.append({**day, "maps_url": _google_maps(day, route.track) if day["kind"] == "drive" else ""})
+    track, plan = routing.Route.from_json(trip.route).track, trip.plan
+    days, pins, bed = [], [], None
+    for day in plan["days"]:
+        days.append({
+            **day,
+            "maps_urls": _day_links(trip, track, day, bed),
+            "items": [_with_directions(track, plan, item) for item in day["items"]],
+            "stay": _with_directions(track, plan, day["stay"]),
+        })  # fmt: skip
+        bed = day["stay"] and itinerary.drive_to(track, plan, day["stay"])
         for item in [*day["items"], *([day["stay"]] if day["stay"] and day["kind"] == "drive" else [])]:
             if item["kind"] != "stop":
                 pins.append({key: item[key] for key in ("id", "kind", "name", "lat", "lon")} | {"day": day["n"], "icon": catalog.icon(item)})
@@ -153,7 +245,7 @@ def _trip_context(request, trip):
         "stops": [{key: stop[key] for key in ("name", "lat", "lon")} for stop in trip.prefs["stops"]],
         "pins": pins,
         "days": [
-            {"n": day["n"], "line": [p[:2] for p in route.track.samples(4000, day["start"], day["end"])]}
+            {"n": day["n"], "line": [p[:2] for p in track.samples(4000, day["start"], day["end"])]}
             for day in days
             if day["kind"] == "drive"
         ],
@@ -161,9 +253,9 @@ def _trip_context(request, trip):
     return {
         "trip": trip,
         "days": days,
-        "warnings": trip.plan["warnings"],
+        "warnings": [*plan["warnings"], *([plan["fuel_note"]] if plan.get("fuel_note") else [])],
         "data": data,
-        "units": trip.prefs["units"],
+        "units": _units(request, trip.prefs["units"]),
         "can_edit": _can_edit(request, trip),
     }
 
@@ -206,7 +298,7 @@ def delete_trip(request, slug):
 def my_trips(request):
     owner = owner_of(request)
     trips = Trip.objects.filter(owner=owner).defer("route", "plan")[:100] if owner else []
-    return render(request, "planner/trips.html", {"trips": trips})
+    return render(request, "planner/trips.html", {"trips": trips, "units": _units(request, "")})
 
 
 @require_GET

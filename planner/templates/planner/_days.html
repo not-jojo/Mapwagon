@@ -1,11 +1,12 @@
 {% load roadquest %}
-{% if warnings %}<ul class="notes">{% for text in warnings %}<li>{{ text }}</li>{% endfor %}</ul>{% endif %}
+{% if warnings %}<ul class="notes">{% for warning in warnings %}<li>{{ warning|told:units }}</li>{% endfor %}</ul>{% endif %}
 {% for day in days %}
 <section class="day" id="day-{{ day.n }}" data-day="{{ day.n }}">
   <header>
     <h2>Day {{ day.n }}{% if day.kind == "stay" %}, in {{ day.from }}{% else %}, {{ day.from }} to {{ day.to }}{% endif %}</h2>
     <p>{{ day.date|day_date }}{% if day.kind == "drive" %}. {{ day.distance_m|distance:units }}, {{ day.drive_s|duration }} driving.{% endif %}</p>
-    {% if day.kind == "drive" %}<p class="row"><button type="button" class="link" data-show="{{ day.n }}">Show on map</button> <a href="{{ day.maps_url }}" target="_blank" rel="noopener">Directions in Google Maps</a></p>{% endif %}
+    {% if day.kind == "drive" or day.maps_urls %}<p class="row">{% if day.kind == "drive" %}<button type="button" class="link" data-show="{{ day.n }}">Show on map</button>{% endif %}
+      {% for url in day.maps_urls %}<a href="{{ url }}" target="_blank" rel="noopener">{% if forloop.first %}Whole day in Google Maps{% if not forloop.last %}, part 1{% endif %}{% else %}Part {{ forloop.counter }}{% endif %}</a>{% endfor %}</p>{% endif %}
   </header>
   <ol class="strip">
     {% if day.kind == "drive" %}
@@ -19,7 +20,7 @@
         <div class="what">
           <p><time>{{ day.arrive_at|time12 }}</time> Arrive in {{ day.to }}</p>
           <h3>{{ day.stay.name }}</h3>
-          {% include "planner/_contact.html" with place=day.stay %}
+          {% include "planner/_contact.html" with place=day.stay directions=day.stay.directions %}
           {% if day.stay_options %}
           <details data-keep="stay-{{ day.n }}"><summary>Other places to stay</summary>
             <ul class="choices">

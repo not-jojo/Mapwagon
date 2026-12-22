@@ -121,7 +121,12 @@ SECURE_CSP = {
     "style-src": [CSP.SELF],
     "worker-src": [CSP.SELF, "blob:"],
     "img-src": [CSP.SELF, "data:", "blob:", "https://*.wikimedia.org"],
-    "connect-src": [CSP.SELF, "https://tiles.openfreemap.org"],
+    "connect-src": [
+        CSP.SELF,
+        "https://tiles.openfreemap.org",  # map
+        "https://tiles.maps.eox.at",  # satellite pictures
+        "https://elevation-tiles-prod.s3.amazonaws.com",  # heights for the 3D view
+    ],
     "font-src": [CSP.SELF],
     "object-src": [CSP.NONE],
     "base-uri": [CSP.NONE],

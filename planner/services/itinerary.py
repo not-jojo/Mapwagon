@@ -4,10 +4,12 @@ The result is plain JSON, so a trip can be saved, shown and edited without
 asking any outside service again.
 """
 
+import bisect
 import datetime
+import itertools
 import math
 
-from . import catalog, places
+from . import catalog, places, routing
 from .geo import haversine
 
 STAY_RADIUS_M = 12_000
@@ -210,56 +212,134 @@ def _as_item(place):
 # --- Fuel -----------------------------------------------------------------
 
 
-def fuel_stops(track, prefs):
-    """Where to fill up so the car never runs dry. Returns (stations, gaps longer than the range)."""
-    kind = "ev" if prefs["vehicle"] == "ev" else "fuel"
+FULL = 0.95  # never plan to use more of the range than this
+LEGS = {  # comfortable share of the range per leg, and how strongly to avoid going past it
+    "gas": (0.9, 15),  # run down to the last tenth, a bit further to save a stop
+    "ev": (0.65, 6),  # charging is quick up to about 80%, and nobody arrives on empty
+}
+FIRST_EV_LEG = 0.85  # leaves home fully charged
+
+
+def _aside(item):
+    """Metres driven to leave the route for a place and come back."""
+    return 0 if item["category"] == "mountain" else 2 * item["off"] * ROAD_FACTOR
+
+
+def _stations(track, kind, tank):
+    """A few good stations for every short piece of the route, in driving order."""
+    piece, window = tank * 0.05, 400_000
+    pieces = {}
+
+    def look(start, end, radius):
+        for place in places.along(track, kind, radius, start=start, end=end, limit=3000):
+            pieces.setdefault(int(place["pos"] // piece), {})[place["id"]] = place
+
+    for n in range(math.ceil(track.length / window)):
+        look(n * window, min(track.length, (n + 1) * window), 3_000)
+    # Look further from the road where nothing is close to it.
+    bare = None
+    for n in range(math.ceil(track.length / piece) + 1):
+        if n in pieces or n * piece >= track.length:
+            if bare is not None and n - bare >= 2:
+                look(bare * piece, min(track.length, n * piece), 10_000)
+            bare = None
+        elif bare is None:
+            bare = n
+    chosen = {}
+    for group in pieces.values():
+        group = sorted(group.values(), key=lambda p: p["off"] / 3000 - p["score"] * 0.8)
+        ends = min(group, key=lambda p: p["pos"]), max(group, key=lambda p: p["pos"])
+        chosen.update((p["id"], p) for p in (*group[:3], *ends))
+    return sorted(chosen.values(), key=lambda p: p["pos"])
+
+
+def fuel_stops(track, prefs, side_trips=()):
+    """Where to fill up so the car never runs dry. Returns (stations, stretches as long as the range).
+
+    All stops are planned together, so a car fills up early only when the road ahead is
+    empty. Gas cars drive until they are nearly empty; electric cars charge little and
+    often. `side_trips` are (position, metres) driven off the route, which use range too.
+    """
+    electric = prefs["vehicle"] == "ev"
     tank = prefs["range_km"] * 1000
-    stations, gaps, last = [], [], 0.0
+    comfortable, strict = LEGS[prefs["vehicle"]]
+    side_trips = sorted(side_trips)
+    turns = [pos for pos, _ in side_trips]
+    extra = [0, *itertools.accumulate(metres for _, metres in side_trips)]
 
-    def best(low, high, aim):
-        start, end = last + tank * low, min(track.length, last + tank * high)
-        if start >= end:
-            return None
-        for radius in (3_000, 10_000):
-            found = places.along(track, kind, radius, start=start, end=end, limit=800)
-            found = [p for p in found if p["pos"] > last + tank * 0.02]
-            if found:
-                target = last + tank * aim
-                return min(found, key=lambda p: p["off"] / 3000 + abs(p["pos"] - target) / (tank * 0.3) - p["score"] * 0.8)
-        return None
+    def driven(pos):
+        return pos + extra[bisect.bisect_right(turns, pos)]
 
-    while track.length - last > tank * 0.85:
-        # Usually near three quarters used; earlier when the road ahead is empty.
-        station = best(0.55, 0.85, 0.75) or best(0.25, 0.92, 0.75) or best(0.03, 0.25, 0.25)
-        if not station:
-            if track.length - last <= tank * 0.95:
-                break
-            station = best(0.92, 3, 0.92)
-            reached = station["pos"] if station else min(track.length, last + tank * 3)
-            gaps.append({"start": last, "length": round(reached - last)})
-            if not station:
-                last = reached
-                continue
-        stations.append(station)
-        last = station["pos"]
-    return stations, gaps
+    stops = _stations(track, "ev" if electric else "fuel", tank)
+    metres = [0.0, *(driven(p["pos"]) for p in stops), driven(track.length)]
+    best = [(0.0, 0)]  # for each stop: lowest cost to get there, and the stop before it
+    for here in range(1, len(metres)):
+        finish = here == len(metres) - 1
+        cheapest = None
+        for before in range(here - 1, -1, -1):
+            share = (metres[here] - metres[before]) / tank
+            limit = FIRST_EV_LEG if electric and not before else comfortable
+            if share > FULL:
+                cost = 100 + 10 * share
+            else:
+                cost = strict * max(0, share - limit) + (0 if finish else 0.5 * max(0, limit - share))
+            cost += best[before][0]
+            if cheapest is None or cost < cheapest[0]:
+                cheapest = cost, before
+            if share > FULL:
+                break  # anything further back is a longer gap still
+        place = None if finish else stops[here - 1]
+        best.append((cheapest[0] + (1 + place["off"] / 12_000 - place["score"] * 0.2 if place else 0), cheapest[1]))
+
+    chosen, gaps, here = [], [], len(metres) - 1
+    while here:
+        before = best[here][1]
+        if metres[here] - metres[before] > tank * FULL:
+            gaps.append({"start": stops[before - 1]["pos"] if before else 0, "length": round(metres[here] - metres[before])})
+        if here < len(metres) - 1:
+            chosen.append(stops[here - 1])
+        here = before
+    return chosen[::-1], gaps[::-1]
+
+
+def _side_trips(days):
+    return [(item["pos"], _aside(item)) for day in days for item in day["items"] if item["kind"] == "sight"]
 
 
 def _add_fuel(track, days, prefs, warnings):
-    stations, gaps = fuel_stops(track, prefs)
+    stations, gaps = fuel_stops(track, prefs, _side_trips(days))
     drives = [day for day in days if day["kind"] == "drive"]
     for station in stations:
         day = next((d for d in drives if d["start"] <= station["pos"] <= d["end"]), drives[-1])
         day["items"].append(_as_item(station))
-    word = "fast charger" if prefs["vehicle"] == "ev" else "gas station"
     for gap in gaps:
         day = next((d for d in drives if d["end"] >= gap["start"]), drives[-1])
-        miles = prefs["units"] == "mi"
-        length = f"{gap['length'] / (1609.344 if miles else 1000):,.0f} {'mi' if miles else 'km'}"
-        warnings.append(
-            f"Day {days.index(day) + 1}: {length} without a {word} that we know of, which is more than your range. "
-            "Choose another route or find one before you go."
-        )
+        warnings.append(_too_far(days.index(day) + 1, gap["length"], prefs, "Choose another route or find one before you go."))
+
+
+def _too_far(day_number, metres, prefs, advice):
+    """A warning whose distances are filled in when shown, in the units of the reader."""
+    word = "fast charger" if prefs["vehicle"] == "ev" else "gas station"
+    return {
+        "text": f"Day {day_number}: {{}} without a {word} that we know of, and your range is {{}}. {advice}",
+        "metres": [metres, prefs["range_km"] * 1000],
+    }
+
+
+def _longest_stretch(track, plan):
+    """The most metres driven between two fill-ups, side trips included, and the day it ends."""
+    worst, driven, last, number = 0, 0.0, 0.0, 1
+    for day in plan["days"]:
+        for item in [*sorted(day["items"], key=lambda item: item["pos"]), None]:
+            pos = item["pos"] if item else day["end"]
+            driven, last = driven + max(0, pos - last), max(last, pos)
+            if item and item["kind"] == "sight":
+                driven += _aside(item)
+            if driven > worst:
+                worst, number = driven, day["n"]
+            if item and item["kind"] in ("fuel", "ev"):
+                driven = 0
+    return round(worst), number
 
 
 # --- Clock ----------------------------------------------------------------
@@ -313,6 +393,52 @@ def _trim(track, day, prefs):
         day["extras"].insert(0, weakest)
 
 
+# --- Road access ----------------------------------------------------------
+
+AREAS = {"national_park", "park", "canyon", "natural_wonder", "mountain", "lake", "beach"}  # mapped by their middle
+NEAR_ROAD_M = 60
+FAR_FROM_ROAD_M = 3_000
+
+
+def add_road_access(track, plan, prefs):
+    """Note where a car can get to for every place that is not beside a road.
+
+    Lakes are mapped in the water and parks in the woods, and no map app gives directions
+    to those. `road` is the point to drive to and `road_off` how far it is from the place.
+    Sights that no road leads to are taken out of the plan.
+    """
+    spots = {}
+    for day in plan["days"]:
+        for place in [*day["items"], *day["extras"], day["stay"], *day["stay_options"]]:
+            if place and place["category"] != "mountain":  # mountains are seen from the route
+                spots.setdefault((place["lat"], place["lon"]), []).append(place)
+    if spots:
+        for same, access in zip(spots.values(), routing.road_access(track.point_at(0), list(spots))):
+            for place in same:
+                if access is None:
+                    place["road"] = None
+                elif access[2] > NEAR_ROAD_M:
+                    place["road"], place["road_off"] = list(access[:2]), access[2]
+    plan["roads_known"] = True
+    for day in plan["days"]:
+        lost = [item for item in day["items"] if item["kind"] == "sight" and item.get("road", True) is None]
+        day["extras"] = [item for item in day["extras"] if item.get("road", True) is not None]
+        if lost:
+            day["items"] = [item for item in day["items"] if item not in lost]
+            retime(track, day, prefs)
+
+
+def drive_to(track, plan, place):
+    """The (lat, lon) to give a map app for this place."""
+    area = place["category"] in AREAS
+    beside = track.point_at(place["pos"]) if "pos" in place else (place["lat"], place["lon"])
+    if place["category"] == "mountain" or area and place.get("road_off", 0) > FAR_FROM_ROAD_M:
+        return beside
+    if not plan.get("roads_known"):  # saved before road access was looked up
+        return beside if area else (place["lat"], place["lon"])
+    return tuple(place.get("road") or (place["lat"], place["lon"]))
+
+
 # --- Edits ----------------------------------------------------------------
 
 
@@ -324,6 +450,7 @@ def edit(track, plan, prefs, action, day_number, place_id):
         raise ValueError("That day is not part of this trip.") from None
     if day_number < 1:
         raise ValueError("That day is not part of this trip.")
+    before, _ = _longest_stretch(track, plan)
     if action == "remove":
         item = _take(day["items"], place_id)
         if item["kind"] == "sight":
@@ -347,6 +474,11 @@ def edit(track, plan, prefs, action, day_number, place_id):
     else:
         raise ValueError("Unknown change.")
     retime(track, day, prefs)
+    after, number = _longest_stretch(track, plan)
+    if after <= prefs["range_km"] * 1000:
+        plan.pop("fuel_note", None)
+    elif after > before:
+        plan["fuel_note"] = _too_far(number, after, prefs, "Your last change made this longer.")
     return plan
 
 

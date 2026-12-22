@@ -2,18 +2,50 @@ import datetime
 from urllib.parse import quote
 
 from django import template
+from django.utils.html import conditional_escape, format_html
+from django.utils.safestring import mark_safe
 from django.utils.timezone import now
 
 from ..models import Place, Trip
-from ..services import catalog
+from ..services import catalog, itinerary
 
 register = template.Library()
 
 
 @register.filter
 def distance(metres, units="km"):
-    value = (metres or 0) / (1609.344 if units == "mi" else 1000)
-    return f"{value:.1f} {units}" if value < 10 else f"{value:,.0f} {units}"
+    """Marked up so that the km and miles switch can rewrite it without loading the page again."""
+    metres = metres or 0
+    value = metres / (1609.344 if units == "mi" else 1000)
+    text = f"{value:.1f}" if value < 10 else f"{value:,.0f}"
+    return format_html('<data class="distance" value="{}">{} {}</data>', round(metres), text, units)
+
+
+@register.filter
+def told(warning, units="km"):
+    """A warning: plain text, or text with distances to fill in."""
+    if isinstance(warning, str):
+        return warning
+    return mark_safe(str(conditional_escape(warning["text"])).format(*(distance(m, units) for m in warning["metres"])))
+
+
+@register.filter
+def hours(seconds):
+    count = round(seconds / 3600)
+    return f"{count} hour{'' if count == 1 else 's'}"
+
+
+@register.filter
+def rounded(value):
+    """Two leading digits are plenty for a number that changes every month."""
+    size = 10 ** max(0, len(str(value)) - 2)
+    return f"{round(value / size) * size:,}"
+
+
+@register.filter
+def on_foot(item):
+    """True for a single sight, not a whole park or lake, that no road quite reaches."""
+    return item.get("road_off", 0) > 800 and item["category"] not in itinerary.AREAS
 
 
 @register.filter
@@ -54,6 +86,11 @@ def photo_page(name):
 @register.filter
 def wiki_page(name):
     return f"https://en.wikipedia.org/wiki/{quote(name)}"
+
+
+@register.filter
+def commons_page(name):
+    return f"https://commons.wikimedia.org/wiki/Category:{quote(name.replace(' ', '_'))}"
 
 
 @register.simple_tag

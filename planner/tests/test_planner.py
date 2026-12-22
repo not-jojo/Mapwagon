@@ -6,9 +6,10 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
 
+from planner import views
 from planner.forms import clean_stops
 from planner.models import Place, Trip
-from planner.services import geocode, itinerary, options, places, routing
+from planner.services import classics, geocode, itinerary, options, places, routing
 from planner.services.geo import Track, cell_of, cells_around, decode, encode, haversine, simplify
 from planner.services.http import ServiceError
 
@@ -114,7 +115,49 @@ class ItineraryTests(TestCase):
 
     def test_warns_when_there_is_no_fuel(self):
         Place.objects.filter(kind="fuel").delete()
-        self.assertTrue(any("more than your range" in text for text in self.build(range_km=400)["warnings"]))
+        warning = self.build(range_km=400)["warnings"][0]
+        self.assertIn("without a gas station", warning["text"])
+        self.assertAlmostEqual(warning["metres"][0], 1000 * KM, delta=50 * KM)  # with the side trips
+        self.assertEqual(warning["metres"][1], 400 * KM)
+
+    def test_gas_cars_drive_until_nearly_empty(self):
+        for tank, expected in ((300, 3), (500, 2), (550, 1), (1100, 0)):
+            with self.subTest(range=tank):
+                stations, gaps = itinerary.fuel_stops(self.track, prefs(range_km=tank))
+                at = [0, *(p["pos"] for p in stations)]
+                self.assertEqual((len(stations), gaps), (expected, []))
+                self.assertTrue(all(b - a >= 0.7 * tank * KM for a, b in zip(at, at[1:])), at)
+
+    def test_electric_cars_charge_little_and_often(self):
+        for km in range(20, 1000, 20):
+            make("ev", "charger", f"Charger {km}", km)
+        charges, _ = itinerary.fuel_stops(self.track, prefs(vehicle="ev", range_km=400))
+        fills, _ = itinerary.fuel_stops(self.track, prefs(range_km=400))
+        self.assertGreater(len(charges), len(fills))
+        at = [p["pos"] for p in charges]
+        self.assertTrue(all(b - a <= 0.75 * 400 * KM for a, b in zip(at, at[1:])), at)
+
+    def test_never_stops_twice_in_a_row_before_an_empty_stretch(self):
+        Place.objects.filter(kind="fuel").delete()
+        for km in (400, 412, 860):
+            make("fuel", "gas", f"Fuel {km}", km)
+        stations, gaps = itinerary.fuel_stops(self.track, prefs(range_km=500))
+        self.assertEqual([p["name"] for p in stations], ["Fuel 412", "Fuel 860"])
+        self.assertEqual(gaps, [])
+
+    def test_side_trips_use_up_range(self):
+        stations, _ = itinerary.fuel_stops(self.track, prefs(range_km=550))
+        self.assertGreaterEqual(stations[0]["pos"], 450 * KM)
+        stations, _ = itinerary.fuel_stops(self.track, prefs(range_km=550), [(100 * KM, 100 * KM)])
+        self.assertLessEqual(stations[0]["pos"], 455 * KM)
+
+    def test_an_edit_that_leaves_too_little_fuel_is_mentioned(self):
+        plan = self.build(range_km=550)
+        day, fill = next((d, i) for d in plan["days"] for i in d["items"] if i["kind"] == "fuel")
+        self.assertNotIn("fuel_note", plan)
+        itinerary.edit(self.track, plan, prefs(range_km=550), "remove", day["n"], fill["id"])
+        self.assertIn("without a gas station", plan["fuel_note"]["text"])
+        self.assertEqual(plan["fuel_note"]["metres"][1], 550 * KM)
 
     def test_fills_up_early_when_the_road_ahead_is_empty(self):
         Place.objects.filter(kind="fuel").delete()
@@ -130,6 +173,36 @@ class ItineraryTests(TestCase):
         self.assertEqual(len(gaps), 1)
         self.assertGreater(gaps[0]["length"], 400 * KM)
         self.assertGreaterEqual(stations[-1]["pos"], 790 * KM)
+
+    def reach(self, plan, answer):
+        """Run the road access step with `answer(lat, lon)` in place of the map service."""
+        with patch.object(routing, "road_access", side_effect=lambda near, spots: [answer(*spot) for spot in spots]):
+            itinerary.add_road_access(self.track, plan, prefs())
+
+    def test_directions_lead_to_a_road_not_into_the_lake(self):
+        make("sight", "mountain", "Peak", 300, 12, score=0.99)
+        plan = self.build(pace=4)
+        self.reach(plan, lambda lat, lon: (lat - 0.01, lon, 1100))
+        places_seen = [i for d in plan["days"] for i in d["items"]]
+        lake = next(i for i in places_seen if i["category"] == "lake")
+        self.assertEqual(itinerary.drive_to(self.track, plan, lake), (lake["lat"] - 0.01, lake["lon"]))
+        peak = next(i for i in places_seen if i["name"] == "Peak")
+        self.assertAlmostEqual(itinerary.drive_to(self.track, plan, peak)[0], 50.0, places=3)  # seen from the road
+        self.reach(plan, lambda lat, lon: (lat, lon, 8000))
+        self.assertAlmostEqual(itinerary.drive_to(self.track, plan, lake)[0], 50.0, places=3)
+
+    def test_sights_without_a_road_are_left_out(self):
+        plan = self.build()
+        gone = next(i for d in plan["days"] for i in d["items"] if i["kind"] == "sight")
+        self.reach(plan, lambda lat, lon: None if (lat, lon) == (gone["lat"], gone["lon"]) else (lat, lon, 5))
+        self.assertNotIn(gone["id"], [i["id"] for d in plan["days"] for i in [*d["items"], *d["extras"]]])
+
+    def test_trips_from_before_the_road_lookup_still_get_directions(self):
+        plan = self.build()
+        lake = next(i for d in plan["days"] for i in d["items"] if i["category"] == "lake")
+        self.assertAlmostEqual(itinerary.drive_to(self.track, plan, lake)[0], 50.0, places=3)
+        bed = plan["days"][0]["stay"]
+        self.assertEqual(itinerary.drive_to(self.track, plan, bed), (bed["lat"], bed["lon"]))
 
     def test_electric_cars_get_chargers(self):
         for km in range(100, 1000, 100):
@@ -206,6 +279,13 @@ class RoutingTests(TestCase):
             self.assertLessEqual(haversine(*piece[0][:2], *piece[-1][:2]), routing.PIECE_M * 1.05)
         self.assertEqual([node[2] for piece in pieces for node in piece].count(routing.STOP), 2)
 
+    def test_no_request_has_more_places_than_the_server_takes(self):
+        guide = routing.Route(straight(900, 9), [0, 900 * KM])
+        vias = [(50, -120 + n / 3, n * 20 * KM) for n in range(1, 30)]
+        pieces = routing._pieces([(50, -120), (50, -107.4)], guide, vias)
+        self.assertLessEqual(max(len(piece) for piece in pieces), 10)
+        self.assertEqual(sum(len(piece) - 1 for piece in pieces), 30)
+
     def test_only_the_piece_with_a_toll_is_routed_again(self):
         guide = routing.Route(straight(1800, 18), [0, 1800 * KM])
         asked = []
@@ -227,6 +307,16 @@ class RoutingTests(TestCase):
         down = ServiceError("x", {"code": "NoRoute"})
         with patch.object(routing, "request_json", side_effect=down), self.assertRaisesMessage(ValueError, "No drivable road"):
             routing.osrm([(21.3, -157.8), (47.6, -122.3)])
+
+    def test_road_access_asks_in_batches_and_spots_dead_ends(self):
+        def table(service, points, params):
+            ends = [{"location": [lon, lat], "distance": 7.4} for lat, lon in points]
+            return {"durations": [[0, None, *[60] * (len(points) - 2)]], "destinations": ends}
+
+        with patch.object(routing, "_osrm_get", side_effect=table) as asked:
+            found = routing.road_access((50, -120), [(50 + n / 100, -119) for n in range(100)])
+        self.assertEqual(asked.call_count, 2)
+        self.assertEqual([len(found), found[0], found[1]], [100, None, (50.01, -119, 7)])
 
     def test_falls_back_to_one_engine_and_warns(self):
         guide = routing.Route(straight(), [0, 1000 * KM])
@@ -307,8 +397,10 @@ class SiteTests(TestCase):
         with patch.object(routing, "osrm", return_value=self.route), patch.object(routing, "valhalla", return_value=self.route):
             return self.post("/api/routes/", {"stops": [stop("A", 0), stop("B", 1000)], "prefs": wanted})
 
-    def make_trip(self):
-        reply = self.post("/api/trips/", {"token": self.find().json()["token"], "option": "direct"})
+    def make_trip(self, **changes):
+        token = self.find(**changes).json()["token"]
+        with patch.object(routing, "road_access", side_effect=lambda near, spots: [(*spot, 5) for spot in spots]):
+            reply = self.post("/api/trips/", {"token": token, "option": "direct"})
         self.assertEqual(reply.status_code, 200, reply.content)
         return Trip.objects.get(), reply.json()["url"]
 
@@ -326,6 +418,58 @@ class SiteTests(TestCase):
         self.assertEqual(self.post(url + "edit/", {"action": "remove"}).status_code, 400)
         self.assertRedirects(self.client.post(url + "delete/"), "/trips/")
         self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_a_failed_road_lookup_does_not_lose_the_trip(self):
+        token = self.find().json()["token"]
+        with patch.object(routing, "road_access", side_effect=ServiceError("down")):
+            reply = self.post("/api/trips/", {"token": token, "option": "direct"})
+        self.assertContains(self.client.get(reply.json()["url"]), "google.com/maps/dir")
+
+    def stream(self, **patches):
+        body = {"stops": [stop("A", 0), stop("B", 1000)], "prefs": prefs(start_date=datetime.date.today().isoformat())}
+        with patch.object(routing, "osrm", **patches), patch.object(routing, "valhalla", return_value=self.route):
+            reply = self.post("/api/routes/", body, headers={"accept": "application/x-ndjson, application/json"})
+            return [json.loads(line) for line in reply.streaming_content]
+
+    def test_progress_is_streamed_and_ends_with_the_routes(self):
+        *steps, last = self.stream(return_value=self.route)
+        shares = [step["progress"] for step in steps]
+        self.assertGreater(len(shares), 4)
+        self.assertEqual(shares, sorted(shares))
+        self.assertLessEqual(shares[-1], 1)
+        self.assertEqual(last["done"]["options"][0]["key"], "direct")
+        self.assertIn("token", last["done"])
+
+    def test_problems_while_streaming_are_explained(self):
+        self.assertEqual(self.stream(side_effect=routing.NoRoad("No road."))[-1], {"error": "No road."})
+        self.assertEqual(self.stream(side_effect=ServiceError("Down."))[-1], {"error": "Down."})
+        with self.assertLogs("planner", "ERROR"):
+            self.assertIn("went wrong", self.stream(side_effect=RuntimeError("secret detail"))[-1]["error"])
+
+    def test_google_links_keep_the_rules_of_the_trip(self):
+        _, url = self.make_trip(avoid=["tolls", "ferries"])
+        page = self.client.get(url).content.decode()
+        self.assertIn("avoid=ferries%2Ctolls", page)
+        self.assertIn("Whole day in Google Maps", page)
+
+    def test_a_day_with_many_stops_gets_several_google_links(self):
+        trip, url = self.make_trip()
+        day = trip.plan["days"][0]
+        item = day["items"][0]
+        day["items"] = [{**item, "id": 1000 + n, "lat": 50 + n / 1000} for n in range(12)]
+        trip.save()
+        links = [link for link in views._trip_context(self.client.get(url).wsgi_request, trip)["days"][0]["maps_urls"]]
+        self.assertEqual([link.count("%7C") + 1 for link in links], [9, 2])
+        self.assertContains(self.client.get(url), "part 1")
+
+    def test_the_units_switch_wins_over_the_saved_units(self):
+        _, url = self.make_trip(range_km=150)
+        self.assertContains(self.client.get(url), "1,000 km")
+        self.client.cookies["rq_units"] = "mi"
+        for page in (url, "/trips/"):
+            self.assertContains(self.client.get(page), '<data class="distance" value="1000000">621 mi</data>')
+        self.client.cookies["rq_units"] = "<script>"
+        self.assertContains(self.client.get(url), "1,000 km")
 
     def test_strangers_can_read_but_not_change(self):
         _, url = self.make_trip()
@@ -357,6 +501,32 @@ class SiteTests(TestCase):
         reply = self.client.get("/")
         self.assertIn("default-src 'self'", reply["Content-Security-Policy"])
         self.assertEqual(reply["X-Frame-Options"], "DENY")
+
+
+class ClassicTripTests(TestCase):
+    def test_every_trip_can_be_planned(self):
+        trips = classics.listed()
+        self.assertGreater(len(trips), 30)
+        self.assertEqual(len({trip["slug"] for trip in trips}), len(trips))
+        for trip in trips:
+            with self.subTest(trip=trip["slug"]):
+                self.assertEqual(len(clean_stops(trip["stops"])), len(trip["stops"]))
+                self.assertTrue(any(proof["kind"] == "official" for proof in trip["proof"]))
+                self.assertTrue(all(proof["url"].startswith("https://") for proof in trip["proof"]))
+                for a, b in zip(trip["stops"], trip["stops"][1:]):
+                    self.assertGreater(haversine(a["lat"], a["lon"], b["lat"], b["lon"]), 500)
+
+    def test_the_list_can_be_narrowed_to_a_country(self):
+        everything, canada, usa = (len(classics.listed(key)) for key in ("", "canada", "usa"))
+        self.assertTrue(0 < canada < everything and 0 < usa < everything)
+        self.assertGreater(canada + usa, everything)  # some cross the border
+        self.assertContains(self.client.get("/classics/?in=canada"), "Cabot Trail")
+        self.assertNotContains(self.client.get("/classics/?in=canada"), "Natchez Trace")
+        self.assertEqual(self.client.get("/classics/?in=<script>").status_code, 200)
+
+    def test_a_trip_opens_in_the_planner(self):
+        self.assertContains(self.client.get("/?classic=cabot-trail"), "Baddeck")
+        self.assertNotContains(self.client.get("/?classic=nowhere"), "classic-trip")
 
 
 class AdminTests(TestCase):

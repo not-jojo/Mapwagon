@@ -19,8 +19,8 @@
   <div id="days"{% if can_edit %} data-edit="{% url 'trip_edit' trip.slug %}"{% endif %}>{% include "planner/_days.html" %}</div>
   <p class="fine">Times are estimates in your starting time zone and leave out traffic. Check opening hours, road closures, prices and availability before you go. Places from Overture Maps, Wikidata and the US Department of Energy; photos from Wikimedia Commons; roads from OpenStreetMap.</p>
 </main>
+{% include "planner/_fold.html" %}
 <div id="map" class="map" role="region" aria-label="Map of the trip" data-library="{% static 'planner/vendor/maplibre-gl.mjs' %}" data-worker="{% static 'planner/vendor/maplibre-gl-worker.mjs' %}"></div>
 {{ data|json_script:"trip-data" }}
-<script defer src="{% static 'planner/common.js' %}"></script>
-<script defer src="{% static 'planner/trip.js' %}"></script>
 {% endblock %}
+{% block scripts %}<script defer src="{% static 'planner/trip.js' %}"></script>{% endblock %}

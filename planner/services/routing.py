@@ -21,6 +21,8 @@ log = logging.getLogger("planner")
 NO_ROAD = "No drivable road connects these places. Check for islands and towns without road access."
 STOP, VIA, MARK = "stop", "via", "mark"  # asked for, worth passing, only there to hold the line
 PIECE_M = 950_000
+PIECE_STOPS = 10  # the public Valhalla server refuses more places per request
+ACCESS_BATCH = 90  # the public server takes 100 places per question
 FOLLOW_M = 120_000
 VALHALLA_GAP_S = 1.0  # the public server allows one request per second
 _turn = threading.Lock()
@@ -120,7 +122,23 @@ def detours(points):
     return data["durations"], [source["distance"] for source in data["sources"]]
 
 
-def follow(points, guide, *, vias=(), tolls=True, ferries=True):
+def road_access(near, spots):
+    """The closest point on a road that a car can reach, for each (lat, lon) in spots.
+
+    `near` is a place on the trip to drive from. Returns (lat, lon, metres from the spot)
+    for each spot, or None where no road leads.
+    """
+    out = []
+    for first in range(0, len(spots), ACCESS_BATCH):
+        batch = spots[first : first + ACCESS_BATCH]
+        data = _osrm_get("table", [near, *batch], {"sources": "0", "annotations": "duration"})
+        for seconds, end in zip(data["durations"][0][1:], data["destinations"][1:]):
+            lon, lat = end["location"]
+            out.append(None if seconds is None else (round(lat, 5), round(lon, 5), round(end["distance"])))
+    return out
+
+
+def follow(points, guide, *, vias=(), tolls=True, ferries=True, tick=None):
     """Drive the guide's road, but with Valhalla's times and road details.
 
     Where the guide uses a toll road or ferry that should be avoided, that piece of
@@ -132,15 +150,16 @@ def follow(points, guide, *, vias=(), tolls=True, ferries=True):
         for n in range(1, count + 1):
             at = start + (end - start) * n / (count + 1)
             marks.append((*guide.track.point_at(at), at))
-    return valhalla(points, guide, vias=vias, marks=marks, tolls=tolls, ferries=ferries)
+    return valhalla(points, guide, vias=vias, marks=marks, tolls=tolls, ferries=ferries, tick=tick)
 
 
-def valhalla(points, guide, *, vias=(), marks=(), highways=True, tolls=True, ferries=True):
+def valhalla(points, guide, *, vias=(), marks=(), highways=True, tolls=True, ferries=True, tick=None):
     """Route that respects what to avoid.
 
     `guide` is an OSRM route used to cut long trips into pieces.
     `vias` are extra (lat, lon, metres along the guide) places to pass through.
     `marks` are points in the same form that only keep the route on the guide's road.
+    `tick` is called after every piece, to show progress.
     """
     auto = {
         # 0.3 leaves the freeway when a side road costs roughly a third more time.
@@ -171,6 +190,8 @@ def valhalla(points, guide, *, vias=(), marks=(), highways=True, tolls=True, fer
                 ferry = ferry or bool(part.get("ferry"))
             if target[2] == STOP:
                 stops.append(metres)
+        if tick:
+            tick()
     if len(times) < 2:
         raise NoRoad(NO_ROAD)
     track = Track(simplify(line, _tolerance(metres)), times)
@@ -214,7 +235,7 @@ def _pieces(points, guide, vias=(), marks=()):
         filled.append(node)
     pieces, current = [], [filled[0]]
     for node in filled[1:]:
-        if len(current) > 1 and (node[0] - current[0][0] > PIECE_M or len(current) >= 14):
+        if len(current) > 1 and (node[0] - current[0][0] > PIECE_M or len(current) >= PIECE_STOPS):
             pieces.append(current)
             current = [current[-1]]
         current.append(node)

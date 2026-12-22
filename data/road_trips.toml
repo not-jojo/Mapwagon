@@ -1,0 +1,527 @@
+# Classic road trips: the hand-written half. scripts/build_trips.py checks every
+# entry against outside sources and writes planner/road_trips.json.
+#
+# stops    [name, region, nights, Wikipedia page when it is not "name, region", or coordinates]
+# byway    number in the US DOT list of America's Byways
+# official [who, page, words that must be on it]: a government or tourism board about this drive
+# guide    the same for a well-known travel guide
+# image    a Commons file, when the lead picture of the Wikipedia article does not suit
+# wiki, voyage, commons   page names on Wikipedia, Wikivoyage and Wikimedia Commons
+
+# --- Canada ----------------------------------------------------------------
+
+[[trip]]
+slug = "icefields-parkway"
+name = "Icefields Parkway"
+area = "Alberta"
+summary = "Glaciers, turquoise lakes and waterfalls between Banff and Jasper."
+season = "Services along the parkway open June to September. Snow tires are required from November to March."
+stops = [["Calgary", "AB", 0], ["Banff", "AB", 2], ["Lake Louise", "AB", 1], ["Jasper", "AB", 2]]
+wiki = "Icefields Parkway"
+voyage = "Icefields Parkway"
+commons = "Icefields Parkway"
+official = ["Parks Canada", "https://parks.canada.ca/pn-np/ab/banff/visit/promenadedesglaciers-icefieldsparkway", "Icefields Parkway"]
+
+[[trip]]
+slug = "cabot-trail"
+name = "Cabot Trail"
+area = "Nova Scotia"
+summary = "A loop around Cape Breton's highlands, with the sea below for most of the way."
+season = "Most places to stay and eat are open May to October. Leaves turn in early October."
+stops = [["Halifax", "NS", 0], ["Baddeck", "NS", 1], ["Ingonish", "NS", 1], ["Chéticamp", "NS", 1], ["Baddeck", "NS", 0]]
+wiki = "Cabot Trail"
+voyage = "Cabot Trail"
+commons = "Cabot Trail"
+official = ["Tourism Nova Scotia", "https://novascotia.com/plan-your-visit/itineraries/3-day-cabot-trail-itinerary/", "Cabot Trail"]
+
+[[trip]]
+slug = "gaspesie-tour"
+name = "Gaspésie Tour"
+area = "Quebec"
+summary = "Route 132 around the Gaspé Peninsula: lighthouses, Forillon's cliffs and Percé Rock."
+season = "June to early October, when most of the coast is open."
+stops = [["Quebec City", "QC", 0, "Quebec City"], ["Rimouski", "QC", 1, "Rimouski"], ["Sainte-Anne-des-Monts", "QC", 1, "Sainte-Anne-des-Monts"], ["Grande-Vallée", "QC", 0, [49.2259, -65.1247]], ["Rivière-au-Renard", "QC", 0, [48.9926, -64.3858]], ["Gaspé", "QC", 1, "Gaspé, Quebec"], ["Percé", "QC", 1, "Percé, Quebec"], ["Carleton-sur-Mer", "QC", 1, "Carleton-sur-Mer"], ["Rimouski", "QC", 0, "Rimouski"]]
+wiki = "Gaspé Peninsula"
+commons = "Quebec Route 132"
+official = ["Destination Canada", "https://travel.destinationcanada.com/en-ca/things-to-do/best-road-trips-in-canada", "Gaspésie Tour"]
+
+[[trip]]
+slug = "whale-route"
+name = "Whale Route"
+area = "Quebec"
+summary = "Route 138 along the north shore of the St. Lawrence, where whales feed close to land."
+season = "Whales are around from June to October."
+stops = [["Quebec City", "QC", 0, "Quebec City"], ["Baie-Saint-Paul", "QC", 0, "Baie-Saint-Paul"], ["Tadoussac", "QC", 2, "Tadoussac, Quebec"], ["Baie-Comeau", "QC", 1, "Baie-Comeau"], ["Sept-Îles", "QC", 1, "Sept-Îles, Quebec"], ["Havre-Saint-Pierre", "QC", 1, "Havre-Saint-Pierre"]]
+wiki = "Quebec Route 138"
+voyage = "Route des Baleines"
+commons = "Quebec Route 138"
+official = ["Bonjour Québec", "https://www.bonjourquebec.com/en-us/where-to-go/routes-and-itineraries/whale-route", "Route des Baleines"]
+
+[[trip]]
+slug = "viking-trail"
+name = "Viking Trail"
+area = "Newfoundland"
+summary = "From the fjords of Gros Morne to the Norse settlement at L'Anse aux Meadows."
+season = "June to early October. Icebergs are most likely in June."
+stops = [["Deer Lake", "NL", 0, "Deer Lake, Newfoundland and Labrador"], ["Rocky Harbour", "NL", 2, [49.58851, -57.91962]], ["Port au Choix", "NL", 1, "Port au Choix"], ["St. Anthony", "NL", 2, "St. Anthony, Newfoundland and Labrador"]]
+wiki = "Gros Morne National Park"
+commons = "Gros Morne National Park"
+official = ["Newfoundland and Labrador Tourism", "https://www.newfoundlandlabrador.com/trip-ideas/road-trips/western/viking-trail", "Viking Trail"]
+
+[[trip]]
+slug = "irish-loop"
+name = "Irish Loop"
+area = "Newfoundland"
+summary = "South from St. John's past puffins, caribou country and lighthouse picnics."
+season = "June to September. Puffins and whales are there in June and July."
+stops = [["St. John's", "NL", 0, "St. John's, Newfoundland and Labrador"], ["Witless Bay", "NL", 0, "Witless Bay"], ["Ferryland", "NL", 1, "Ferryland"], ["Trepassey", "NL", 1, "Trepassey"], ["St. John's", "NL", 0, "St. John's, Newfoundland and Labrador"]]
+wiki = "Newfoundland and Labrador Route 10"
+commons = "Avalon Peninsula"
+official = ["Destination Canada", "https://travel.destinationcanada.com/en-ca/things-to-do/best-road-trips-in-canada", "Irish Loop"]
+
+[[trip]]
+slug = "fundy-coast"
+name = "Bay of Fundy coast"
+area = "New Brunswick"
+summary = "The highest tides in the world, from Hopewell Rocks to the sea caves of St. Martins."
+season = "Late May to early October."
+stops = [["Moncton", "NB", 0, "Moncton"], ["Hopewell Cape", "NB", 0, "Hopewell Rocks"], ["Alma", "NB", 1, "Alma, New Brunswick"], ["St. Martins", "NB", 1, "St. Martins, New Brunswick"], ["Saint John", "NB", 1, "Saint John, New Brunswick"], ["St. Andrews", "NB", 1, "Saint Andrews, New Brunswick"]]
+wiki = "Bay of Fundy"
+commons = "Bay of Fundy"
+official = ["Tourism New Brunswick", "https://tourismnewbrunswick.ca/fundy-coastal-drive", "Fundy Coastal Drive"]
+
+[[trip]]
+slug = "pei-central-coast"
+name = "Central Coastal Drive"
+area = "Prince Edward Island"
+summary = "Red cliffs, dunes and Green Gables, a short drive apart."
+season = "June to September."
+stops = [["Charlottetown", "PE", 0, "Charlottetown"], ["North Rustico", "PE", 0, "North Rustico, Prince Edward Island"], ["Cavendish", "PE", 1, "Cavendish, Prince Edward Island"], ["Victoria", "PE", 0, "Victoria, Prince Edward Island"], ["Charlottetown", "PE", 0, "Charlottetown"]]
+wiki = "Cavendish, Prince Edward Island"
+commons = "Prince Edward Island National Park"
+official = ["Tourism PEI", "https://www.tourismpei.com/trip-ideas/coastal-drives/central-coastal-drive", "Central Coastal Drive"]
+
+[[trip]]
+slug = "lighthouse-route"
+name = "Lighthouse Route"
+area = "Nova Scotia"
+summary = "Peggy's Cove, Lunenburg's painted waterfront and small harbours down to Yarmouth. Highway 103 links them; Route 3 is the slow road by the water."
+season = "May to October."
+stops = [["Halifax", "NS", 0], ["Peggy's Cove", "NS", 0, "Peggys Cove, Nova Scotia"], ["Mahone Bay", "NS", 0, "Mahone Bay, Nova Scotia"], ["Lunenburg", "NS", 2, "Lunenburg, Nova Scotia"], ["Shelburne", "NS", 1, "Shelburne, Nova Scotia"], ["Yarmouth", "NS", 1, "Yarmouth, Nova Scotia"]]
+wiki = "Peggys Cove, Nova Scotia"
+commons = "Peggy's Cove"
+official = ["Tourism Nova Scotia", "https://novascotia.com/blog/your-guide-to-nova-scotias-most-scenic-coastal-drives/", "Lighthouse Route"]
+
+[[trip]]
+slug = "sea-to-sky"
+name = "Sea to Sky Highway"
+area = "British Columbia"
+summary = "From Howe Sound to Whistler, then the dry canyon country around Lillooet and back down the Fraser."
+season = "May to October. Winter tires are required from October to March."
+stops = [["Vancouver", "BC", 0, "Vancouver"], ["Squamish", "BC", 0], ["Whistler", "BC", 2], ["Lillooet", "BC", 1, [50.69394, -121.93369]], ["Hope", "BC", 0, "Hope, British Columbia"], ["Vancouver", "BC", 0, "Vancouver"]]
+wiki = "British Columbia Highway 99"
+commons = "British Columbia Highway 99"
+official = ["Super, Natural British Columbia", "https://www.supernaturalbc.com/road-trips/sea-to-sky-highway-route/", "Sea-to-Sky Highway"]
+guide = ["National Geographic", "https://www.nationalgeographic.com/travel/article/plan-road-trip-canada", "Whistler"]
+
+[[trip]]
+slug = "tofino"
+name = "Vancouver to Tofino"
+area = "British Columbia"
+summary = "A ferry to Vancouver Island, the tall trees of Cathedral Grove and the surf at Long Beach."
+season = "All year: summer for beaches, November to February for storms."
+stops = [["Vancouver", "BC", 0, "Vancouver"], ["Nanaimo", "BC", 1, "Nanaimo"], ["Cathedral Grove", "BC", 0, "MacMillan Provincial Park"], ["Tofino", "BC", 3, "Tofino"]]
+wiki = "Tofino"
+commons = "Pacific Rim National Park"
+official = ["Destination Canada", "https://travel.destinationcanada.com/en-us/things-to-do/7-scenic-drives-through-bc", "Tofino"]
+guide = ["National Geographic", "https://www.nationalgeographic.com/travel/article/plan-road-trip-canada", "Tofino"]
+
+[[trip]]
+slug = "crowsnest-highway"
+name = "Crowsnest Highway"
+area = "British Columbia and Alberta"
+summary = "Highway 3 from the coast mountains to Okanagan vineyards, old mining towns and the Rockies."
+season = "May to October."
+stops = [["Vancouver", "BC", 0, "Vancouver"], ["Manning Park", "BC", 0, "E. C. Manning Provincial Park"], ["Osoyoos", "BC", 2, "Osoyoos"], ["Nelson", "BC", 1], ["Fernie", "BC", 1], ["Crowsnest Pass", "AB", 0, "Crowsnest Pass, Alberta"], ["Lethbridge", "AB", 0, "Lethbridge"]]
+wiki = "Crowsnest Highway"
+commons = "Crowsnest Highway"
+official = ["Destination Canada", "https://travel.destinationcanada.com/en-ca/things-to-do/best-road-trips-in-canada", "Crowsnest Highway"]
+
+[[trip]]
+slug = "stewart-cassiar"
+name = "Stewart-Cassiar Highway"
+area = "British Columbia and Yukon"
+summary = "Bears, hanging glaciers and very little traffic on the quiet road north."
+season = "June to September. Carry a passport for the side trip to Hyder, Alaska."
+stops = [["Smithers", "BC", 0], ["Kitwanga", "BC", 0, "Kitwanga"], ["Stewart", "BC", 2], ["Dease Lake", "BC", 1, "Dease Lake, British Columbia"], ["Watson Lake", "YT", 0, "Watson Lake, Yukon"]]
+wiki = "British Columbia Highway 37"
+voyage = "Stewart-Cassiar Highway"
+commons = "Stewart-Cassiar Highway"
+official = ["Super, Natural British Columbia", "https://hellobc.com/road-trips/stewart-cassiar-highway", "Stewart-Cassiar Highway"]
+
+[[trip]]
+slug = "dempster-highway"
+name = "Dempster Highway"
+area = "Yukon and Northwest Territories"
+summary = "Gravel road across the Arctic Circle, through the Tombstone Mountains to Inuvik."
+season = "Mid June to early September. Two river ferries stop during freeze-up and break-up."
+stops = [["Whitehorse", "YT", 0, "Whitehorse"], ["Dawson City", "YT", 2, "Dawson City"], ["Eagle Plains", "YT", 1, [66.37272, -136.71826]], ["Fort McPherson", "NT", 0, "Fort McPherson, Northwest Territories"], ["Inuvik", "NT", 2, "Inuvik"]]
+wiki = "Dempster Highway"
+voyage = "Dempster Highway"
+commons = "Dempster Highway"
+official = ["Destination Canada", "https://travel.destinationcanada.com/en-ca/things-to-do/best-road-trips-in-canada", "Dempster Highway"]
+guide = ["National Geographic", "https://www.nationalgeographic.com/travel/article/plan-road-trip-canada", "Dempster"]
+
+[[trip]]
+slug = "alaska-highway"
+name = "Alaska Highway"
+area = "British Columbia, Yukon and Alaska"
+summary = "The wartime road north: hot springs at Liard River, Kluane's ice fields and a lot of sky."
+season = "May to September."
+stops = [["Dawson Creek", "BC", 0, "Dawson Creek"], ["Fort Nelson", "BC", 1], ["Watson Lake", "YT", 1, "Watson Lake, Yukon"], ["Whitehorse", "YT", 2, "Whitehorse"], ["Haines Junction", "YT", 1, "Haines Junction"], ["Tok", "AK", 1, "Tok, Alaska"], ["Delta Junction", "AK", 0, [64.03735, -145.73216]], ["Fairbanks", "AK", 0]]
+wiki = "Alaska Highway"
+voyage = "Alaska Highway"
+commons = "Alaska Highway"
+official = ["Travel Yukon", "https://www.travelyukon.com/en/see-and-do/itineraries/alaska-highway-road-trip-itinerary", "Alaska Highway"]
+
+[[trip]]
+slug = "cowboy-trail"
+name = "Cowboy Trail"
+area = "Alberta"
+summary = "Ranch country along Highway 22, with the Rockies on the horizon and Waterton at the end."
+season = "May to October."
+stops = [["Calgary", "AB", 0], ["Cochrane", "AB", 0, "Cochrane, Alberta"], ["Bragg Creek", "AB", 0, "Bragg Creek"], ["Longview", "AB", 1, "Longview, Alberta"], ["Pincher Creek", "AB", 0, "Pincher Creek"], ["Waterton", "AB", 2, "Waterton Park, Alberta"]]
+wiki = "Alberta Highway 22"
+commons = "Alberta Highway 22"
+official = ["Travel Alberta", "https://www.travelalberta.com/trip-ideas/road-trips-itineraries/cowboy-trail-road-trip", "Cowboy Trail"]
+
+[[trip]]
+slug = "georgian-bay"
+name = "Georgian Bay Coastal Route"
+area = "Ontario"
+summary = "Bruce Peninsula cliffs, a ferry to Manitoulin Island and the windswept pines of the north shore."
+season = "May to mid October, while the Tobermory ferry runs."
+stops = [["Toronto", "ON", 0, "Toronto"], ["Tobermory", "ON", 2, "Tobermory, Ontario"], ["South Baymouth", "ON", 0, [45.557, -82.013]], ["Little Current", "ON", 1, "Little Current, Ontario"], ["Killarney", "ON", 1, "Killarney, Ontario"], ["Parry Sound", "ON", 1, [45.3436, -80.0337]], ["Toronto", "ON", 0, "Toronto"]]
+wiki = "Georgian Bay"
+commons = "Georgian Bay"
+image = "Bruce Peninsula National Park in Governor, Ontario.jpg"
+official = ["Destination Northern Ontario", "https://northernontario.travel/northeastern-ontario/northeastern-ontario-tour-georgian-bay-coastal-route", "Georgian Bay Coastal Route"]
+
+[[trip]]
+slug = "lake-superior"
+name = "Lake Superior Circle Tour"
+area = "Ontario, Minnesota, Wisconsin and Michigan"
+summary = "All the way around the largest of the Great Lakes, in two countries."
+season = "June to mid October. Bring a passport."
+stops = [["Sault Ste. Marie", "ON", 0, "Sault Ste. Marie, Ontario"], ["Wawa", "ON", 1, "Wawa, Ontario"], ["Terrace Bay", "ON", 0, "Terrace Bay"], ["Thunder Bay", "ON", 1, "Thunder Bay"], ["Grand Marais", "MN", 1, "Grand Marais, Minnesota"], ["Duluth", "MN", 1, "Duluth, Minnesota"], ["Bayfield", "WI", 1, "Bayfield, Wisconsin"], ["Houghton", "MI", 1, "Houghton, Michigan"], ["Munising", "MI", 1, "Munising, Michigan"], ["Sault Ste. Marie", "ON", 0, "Sault Ste. Marie, Ontario"]]
+wiki = "Lake Superior"
+commons = "Lake Superior"
+image = "Gargantua Harbour, Lake Superior PP.jpg"
+official = ["Destination Ontario", "https://www.destinationontario.com/en-ca/articles/rving-ontario-for-beginners", "Lake Superior circle tour"]
+
+[[trip]]
+slug = "trans-labrador"
+name = "Trans-Labrador Highway"
+area = "Quebec and Labrador"
+summary = "The long way through the Big Land, paved since 2022, from the St. Lawrence to the Labrador Straits."
+season = "June to September. Fill up at every town."
+stops = [["Baie-Comeau", "QC", 0, "Baie-Comeau"], ["Labrador City", "NL", 1, "Labrador City"], ["Churchill Falls", "NL", 1, "Churchill Falls, Newfoundland and Labrador"], ["Happy Valley-Goose Bay", "NL", 1, "Happy Valley-Goose Bay"], ["Port Hope Simpson", "NL", 1, "Port Hope Simpson"], ["Red Bay", "NL", 1, "Red Bay, Newfoundland and Labrador"], ["L'Anse-au-Clair", "NL", 0, "L'Anse-au-Clair"]]
+wiki = "Trans-Labrador Highway"
+voyage = "Trans-Labrador Highway"
+commons = "Trans-Labrador Highway"
+official = ["Newfoundland and Labrador Tourism", "https://www.newfoundlandlabrador.com/trip-ideas/road-trips/labrador/expedition-51-south", "Trans-Labrador Highway"]
+
+[[trip]]
+slug = "trans-canada"
+name = "Trans-Canada, coast to coast"
+area = "Canada"
+summary = "Pacific to Atlantic through the Rockies, the prairies, Lake Superior and Old Québec."
+season = "June to September. Allow three weeks or more."
+stops = [["Vancouver", "BC", 0, "Vancouver"], ["Banff", "AB", 2], ["Regina", "SK", 1, "Regina, Saskatchewan"], ["Winnipeg", "MB", 1, "Winnipeg"], ["Kenora", "ON", 0, [49.7662, -94.4894]], ["Thunder Bay", "ON", 1, "Thunder Bay"], ["Sault Ste. Marie", "ON", 1, "Sault Ste. Marie, Ontario"], ["Ottawa", "ON", 1, "Ottawa"], ["Montreal", "QC", 1, "Montreal"], ["Quebec City", "QC", 1, "Quebec City"], ["Fredericton", "NB", 1, "Fredericton"], ["Halifax", "NS", 0]]
+wiki = "Trans-Canada Highway"
+voyage = "Trans-Canada Highway"
+commons = "Trans-Canada Highway"
+image = "RogersPassTransCanada.png"
+official = ["Parks Canada", "https://parks.canada.ca/voyage-travel/experiences/panoramique-scenic", "Trans-Canada Highway"]
+
+# --- United States: west ---------------------------------------------------
+
+[[trip]]
+slug = "pacific-coast-highway"
+name = "Pacific Coast Highway"
+area = "California"
+summary = "San Francisco to Los Angeles on Highway 1, past Bixby Bridge and the cliffs of Big Sur."
+season = "April to October. Slides sometimes close the road in Big Sur, so check before you go."
+stops = [["San Francisco", "CA", 0, "San Francisco"], ["Half Moon Bay", "CA", 0, [37.4635, -122.4286]], ["Santa Cruz", "CA", 0], ["Monterey", "CA", 2], ["Big Sur", "CA", 1, "Big Sur Village, California"], ["San Simeon", "CA", 0], ["Cambria", "CA", 1], ["Santa Barbara", "CA", 1], ["Malibu", "CA", 0, [34.0356, -118.6894]], ["Los Angeles", "CA", 0, "Los Angeles"]]
+wiki = "California State Route 1"
+voyage = "Pacific Coast Highway"
+commons = "California State Route 1"
+byway = 19
+
+[[trip]]
+slug = "oregon-coast"
+name = "Oregon Coast"
+area = "Oregon"
+summary = "Sea stacks, dunes and lighthouses along US 101, with public beach the whole way."
+season = "June to September is the driest."
+stops = [["Astoria", "OR", 0], ["Cannon Beach", "OR", 1], ["Tillamook", "OR", 0], ["Newport", "OR", 1], ["Florence", "OR", 1], ["Bandon", "OR", 1], ["Brookings", "OR", 0]]
+wiki = "U.S. Route 101 in Oregon"
+voyage = "U.S. Highway 101"
+commons = "Cannon Beach, Oregon"
+image = "Haystack Rock and the Needles, Cannon Beach, Oregon, 2026.jpg"
+byway = 148
+
+[[trip]]
+slug = "cascade-loop"
+name = "Cascade Loop"
+area = "Washington"
+summary = "Over the North Cascades, down to Lake Chelan and home through Leavenworth."
+season = "May to October. The North Cascades Highway closes for the winter."
+stops = [["Seattle", "WA", 0, "Seattle"], ["Anacortes", "WA", 1], ["Diablo Lake", "WA", 0, "Diablo Lake"], ["Winthrop", "WA", 1], ["Chelan", "WA", 1], ["Leavenworth", "WA", 1], ["Seattle", "WA", 0, "Seattle"]]
+wiki = "Washington State Route 20"
+voyage = "North Cascade Loop"
+commons = "Washington State Route 20"
+byway = 171
+
+[[trip]]
+slug = "columbia-river-gorge"
+name = "Columbia River Gorge and Mount Hood"
+area = "Oregon"
+summary = "Waterfalls beside a highway from 1916, then orchards and Oregon's highest mountain."
+season = "April to October. Waterfalls are fullest in spring."
+stops = [["Portland", "OR", 0], ["Crown Point", "OR", 0, [45.5396, -122.2444]], ["Multnomah Falls", "OR", 0, "Multnomah Falls"], ["Hood River", "OR", 2], ["Government Camp", "OR", 0], ["Portland", "OR", 0]]
+wiki = "Historic Columbia River Highway"
+commons = "Historic Columbia River Highway"
+byway = 144
+
+[[trip]]
+slug = "volcanic-legacy"
+name = "Volcanic Legacy Scenic Byway"
+area = "Oregon and California"
+summary = "Volcano to volcano: Crater Lake, Mount Shasta and the steaming ground of Lassen."
+season = "July to October, once the snow is off the high roads."
+stops = [["Bend", "OR", 0], ["Crater Lake", "OR", 1, "Crater Lake National Park"], ["Klamath Falls", "OR", 1], ["Mount Shasta", "CA", 1, "Mount Shasta, California"], ["Burney Falls", "CA", 0, [41.0124, -121.6508]], ["Old Station", "CA", 0, [40.6752, -121.4308]], ["Mineral", "CA", 1, "Mineral, California"], ["Chester", "CA", 0]]
+wiki = "Crater Lake National Park"
+commons = "Volcanic Legacy Scenic Byway"
+byway = 25
+
+[[trip]]
+slug = "going-to-the-sun-road"
+name = "Going-to-the-Sun Road"
+area = "Montana"
+summary = "Across the Continental Divide at Logan Pass, carved into the cliffs of Glacier National Park."
+season = "The whole road is usually open from late June or early July to mid October."
+stops = [["Kalispell", "MT", 0], ["West Glacier", "MT", 1], ["Logan Pass", "MT", 0, "Logan Pass"], ["St. Mary", "MT", 1, "St. Mary, Montana"], ["East Glacier Park", "MT", 1, "East Glacier Park Village, Montana"], ["Kalispell", "MT", 0]]
+wiki = "Going-to-the-Sun Road"
+commons = "Going-to-the-Sun Road"
+official = ["National Park Service", "https://www.nps.gov/glac/planyourvisit/goingtothesunroad.htm", "Going-to-the-Sun Road"]
+
+[[trip]]
+slug = "beartooth-yellowstone"
+name = "Beartooth Highway and Yellowstone"
+area = "Montana and Wyoming"
+summary = "A pass at nearly 11,000 feet, then geysers, bison and the Tetons."
+season = "The Beartooth Highway is usually open from late May to mid October."
+stops = [["Billings", "MT", 0], ["Red Lodge", "MT", 1], ["Cooke City", "MT", 0, "Cooke City, Montana"], ["Gardiner", "MT", 2], ["Old Faithful", "WY", 1, "Old Faithful"], ["Jackson", "WY", 2, "Jackson, Wyoming"]]
+wiki = "Beartooth Highway"
+commons = "Beartooth Highway"
+byway = 104
+
+[[trip]]
+slug = "utah-mighty-5"
+name = "Utah's Mighty 5"
+area = "Utah"
+summary = "Zion, Bryce Canyon, Capitol Reef, Canyonlands and Arches, joined by Scenic Byway 12."
+season = "April, May, September and October. Summers are very hot."
+stops = [["Las Vegas", "NV", 0, "Las Vegas"], ["Springdale", "UT", 2, [37.1889, -112.9985]], ["Bryce Canyon City", "UT", 1], ["Escalante", "UT", 0], ["Torrey", "UT", 1], ["Moab", "UT", 3], ["Salt Lake City", "UT", 0, "Salt Lake City"]]
+wiki = "Utah State Route 12"
+commons = "Utah State Route 12"
+byway = 164
+official = ["Visit Utah", "https://www.visitutah.com/places-to-go/parks-outdoors/the-mighty-5", "Mighty 5"]
+
+[[trip]]
+slug = "san-juan-skyway"
+name = "San Juan Skyway"
+area = "Colorado"
+summary = "A mountain loop over the Million Dollar Highway, with cliff dwellings at Mesa Verde."
+season = "June to early October. Aspens turn gold in late September."
+stops = [["Durango", "CO", 0], ["Mancos", "CO", 1], ["Telluride", "CO", 1], ["Ouray", "CO", 1], ["Silverton", "CO", 1], ["Durango", "CO", 0]]
+wiki = "U.S. Route 550"
+commons = "Million Dollar Highway"
+byway = 32
+
+[[trip]]
+slug = "trail-ridge-road"
+name = "Trail Ridge Road"
+area = "Colorado"
+summary = "Above the treeline in Rocky Mountain National Park, on one of the highest paved roads in the country."
+season = "Usually open from late May to mid October."
+stops = [["Denver", "CO", 0, "Denver"], ["Estes Park", "CO", 2], ["Grand Lake", "CO", 1], ["Denver", "CO", 0, "Denver"]]
+wiki = "Trail Ridge Road"
+commons = "Rocky Mountain National Park"
+byway = 38
+
+[[trip]]
+slug = "red-rock-grand-canyon"
+name = "Sedona to the Grand Canyon"
+area = "Arizona"
+summary = "Red rock buttes, Oak Creek Canyon and the South Rim, ending at Horseshoe Bend."
+season = "March to May and September to November."
+stops = [["Phoenix", "AZ", 0], ["Sedona", "AZ", 2], ["Flagstaff", "AZ", 1], ["Grand Canyon Village", "AZ", 1], ["Cameron", "AZ", 0], ["Page", "AZ", 0]]
+wiki = "Sedona, Arizona"
+commons = "Sedona, Arizona"
+byway = 13
+
+[[trip]]
+slug = "loneliest-road"
+name = "The Loneliest Road in America"
+area = "Nevada"
+summary = "US 50 across the Great Basin, by way of a singing sand dune and old silver towns."
+season = "April to October."
+stops = [["Carson City", "NV", 0], ["Fallon", "NV", 0], ["Austin", "NV", 1], ["Eureka", "NV", 0], ["Ely", "NV", 1], ["Baker", "NV", 1]]
+wiki = "U.S. Route 50 in Nevada"
+voyage = "Loneliest Road in America"
+commons = "U.S. Route 50 in Nevada"
+image = "U.S. Route 50.jpg"
+official = ["Travel Nevada", "https://travelnevada.com/road-trips/loneliest-road-in-america/", "Loneliest Road"]
+
+[[trip]]
+slug = "eastern-sierra"
+name = "Eastern Sierra on US 395"
+area = "California and Nevada"
+summary = "Mount Whitney from Lone Pine, hot springs near Mammoth and the tufa towers of Mono Lake."
+season = "May to October."
+stops = [["Los Angeles", "CA", 0, "Los Angeles"], ["Lone Pine", "CA", 1], ["Bishop", "CA", 1], ["Mammoth Lakes", "CA", 2], ["Lee Vining", "CA", 0], ["Bridgeport", "CA", 0, "Bridgeport, California"], ["Reno", "NV", 0]]
+wiki = "U.S. Route 395 in California"
+voyage = "U.S. Highway 395"
+commons = "U.S. Route 395 in California"
+official = ["Mono County Tourism", "https://www.monocounty.org/things-to-do/sightseeing/", "Eastern Sierra Scenic Byway"]
+
+[[trip]]
+slug = "seward-highway"
+name = "Seward Highway"
+area = "Alaska"
+summary = "Along Turnagain Arm and through the Chugach Mountains to Kenai Fjords."
+season = "Mid May to mid September."
+stops = [["Anchorage", "AK", 0], ["Girdwood", "AK", 1, "Girdwood, Anchorage, Alaska"], ["Seward", "AK", 2], ["Homer", "AK", 2]]
+wiki = "Seward Highway"
+commons = "Seward Highway"
+byway = 8
+
+# --- United States: middle and east ----------------------------------------
+
+[[trip]]
+slug = "route-66"
+name = "Route 66"
+area = "Chicago to Los Angeles"
+summary = "Neon signs, diners and ghost towns on the Mother Road, a hundred years old in 2026."
+season = "April to June, September and October."
+stops = [["Chicago", "IL", 0, "Chicago"], ["Springfield", "IL", 0], ["St. Louis", "MO", 1, "St. Louis"], ["Springfield", "MO", 1], ["Tulsa", "OK", 1], ["Oklahoma City", "OK", 1, "Oklahoma City"], ["Amarillo", "TX", 1], ["Tucumcari", "NM", 1], ["Albuquerque", "NM", 1], ["Winslow", "AZ", 1], ["Kingman", "AZ", 1], ["Santa Monica", "CA", 0]]
+wiki = "U.S. Route 66"
+voyage = "Route 66"
+commons = "U.S. Route 66"
+byway = 11
+
+[[trip]]
+slug = "black-hills"
+name = "Badlands and Black Hills"
+area = "South Dakota"
+summary = "Badlands, bison in Custer State Park, the Needles and Mount Rushmore."
+season = "May to October. The Needles Highway closes in winter."
+stops = [["Rapid City", "SD", 0], ["Wall", "SD", 1], ["Keystone", "SD", 0], ["Custer State Park", "SD", 0, [43.7643, -103.3808]], ["Sylvan Lake", "SD", 0, [43.8459, -103.5642]], ["Custer", "SD", 2], ["Deadwood", "SD", 1], ["Rapid City", "SD", 0]]
+wiki = "Black Hills"
+commons = "Black Hills"
+byway = 156
+
+[[trip]]
+slug = "north-shore"
+name = "North Shore of Lake Superior"
+area = "Minnesota"
+summary = "Highway 61 from Duluth to the border, by Split Rock Lighthouse and one waterfall after another."
+season = "June to mid October. Leaves peak from late September."
+stops = [["Duluth", "MN", 0], ["Two Harbors", "MN", 0], ["Silver Bay", "MN", 0, "Silver Bay, Minnesota"], ["Grand Marais", "MN", 2], ["Grand Portage", "MN", 0]]
+wiki = "Minnesota State Highway 61"
+commons = "Minnesota State Highway 61"
+byway = 102
+
+[[trip]]
+slug = "great-river-road"
+name = "Great River Road"
+area = "Minnesota to Louisiana"
+summary = "Down the Mississippi: bluffs, river towns, Memphis blues and New Orleans."
+season = "April to June, September and October."
+stops = [["Minneapolis", "MN", 0, "Minneapolis"], ["La Crosse", "WI", 1], ["Dubuque", "IA", 1], ["Burlington", "IA", 0, [40.8127, -91.102]], ["Hannibal", "MO", 1], ["St. Louis", "MO", 1, "St. Louis"], ["Cape Girardeau", "MO", 0, [37.3047, -89.5176]], ["Memphis", "TN", 2], ["Clarksdale", "MS", 0], ["Vicksburg", "MS", 1], ["Natchez", "MS", 1], ["New Orleans", "LA", 0, "New Orleans"]]
+wiki = "Great River Road"
+voyage = "Mississippi River"
+commons = "Great River Road"
+byway = 16
+
+[[trip]]
+slug = "natchez-trace"
+name = "Natchez Trace Parkway"
+area = "Tennessee, Alabama and Mississippi"
+summary = "444 miles without a traffic light or billboard, on a path thousands of years old."
+season = "March to May, October and November."
+stops = [["Nashville", "TN", 0], ["Leiper's Fork", "TN", 0, [35.8959, -86.9958]], ["Collinwood", "TN", 0, [35.1743, -87.7373]], ["Tupelo", "MS", 1], ["Kosciusko", "MS", 0], ["Ridgeland", "MS", 1, "Ridgeland, Mississippi"], ["Port Gibson", "MS", 0, [31.961, -90.984]], ["Emerald Mound", "MS", 0, [31.636, -91.2471]], ["Natchez", "MS", 0]]
+wiki = "Natchez Trace Parkway"
+voyage = "Natchez Trace Parkway"
+commons = "Natchez Trace Parkway"
+byway = 2
+
+[[trip]]
+slug = "blue-ridge-parkway"
+name = "Blue Ridge Parkway"
+area = "Virginia and North Carolina"
+summary = "Along the crest of the Appalachians from Shenandoah to the Great Smoky Mountains."
+season = "April to early November. Parts close for snow and for storm repairs, so check with the park first."
+stops = [["Waynesboro", "VA", 0], ["Otter Creek", "VA", 0, [37.5755, -79.3384]], ["Peaks of Otter", "VA", 0, [37.4481, -79.6046]], ["Roanoke", "VA", 1], ["Mabry Mill", "VA", 0, [36.7509, -80.406]], ["Doughton Park", "NC", 0, [36.4301, -81.155]], ["Blowing Rock", "NC", 1], ["Little Switzerland", "NC", 0, [35.8493, -82.0904]], ["Craggy Gardens", "NC", 0, [35.7003, -82.3796]], ["Asheville", "NC", 2], ["Pisgah Inn", "NC", 0, [35.4029, -82.7538]], ["Cherokee", "NC", 0]]
+wiki = "Blue Ridge Parkway"
+voyage = "Blue Ridge Parkway"
+commons = "Blue Ridge Parkway"
+byway = 129
+
+[[trip]]
+slug = "overseas-highway"
+name = "Overseas Highway"
+area = "Florida"
+summary = "Island to island across the Keys, over the Seven Mile Bridge to Key West."
+season = "December to April. Hurricane season runs from June to November."
+stops = [["Miami", "FL", 0, "Miami"], ["Key Largo", "FL", 1], ["Islamorada", "FL", 0], ["Marathon", "FL", 1], ["Key West", "FL", 0]]
+wiki = "Overseas Highway"
+commons = "Overseas Highway"
+byway = 46
+
+[[trip]]
+slug = "outer-banks"
+name = "Outer Banks"
+area = "North Carolina"
+summary = "Dunes, wild beaches and tall lighthouses, linked by ferries."
+season = "May to October. Watch the forecast during hurricane season."
+stops = [["Nags Head", "NC", 0], ["Hatteras", "NC", 1, "Hatteras, North Carolina"], ["Ocracoke", "NC", 1, "Ocracoke, North Carolina"], ["Beaufort", "NC", 0]]
+wiki = "Outer Banks"
+commons = "Outer Banks"
+image = "Approaching Rodanthe, Outer Banks, North Carolina, Highway 12 (14267908689).jpg"
+byway = 133
+
+[[trip]]
+slug = "white-mountains"
+name = "White Mountains and the Kancamagus"
+area = "New Hampshire"
+summary = "New England's best known foliage drive, through three mountain notches."
+season = "May to October. Leaves peak from late September to mid October."
+stops = [["Concord", "NH", 0], ["Lincoln", "NH", 1], ["Conway", "NH", 0], ["Jackson", "NH", 1], ["Franconia", "NH", 0], ["Lincoln", "NH", 0]]
+wiki = "Kancamagus Highway"
+commons = "New Hampshire Route 112"
+byway = 111
+
+[[trip]]
+slug = "maine-coast"
+name = "Maine Coast to Acadia"
+area = "Maine"
+summary = "Lobster harbours up US 1 to the pink granite of Acadia National Park."
+season = "June to mid October."
+stops = [["Portland", "ME", 0], ["Boothbay Harbor", "ME", 1], ["Rockland", "ME", 0], ["Camden", "ME", 1], ["Jordan Pond", "ME", 0, [44.3313, -68.2545]], ["Bar Harbor", "ME", 3]]
+wiki = "Acadia National Park"
+voyage = "U.S. Highway 1"
+commons = "Acadia National Park"
+byway = 78

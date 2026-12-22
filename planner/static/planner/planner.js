@@ -195,6 +195,7 @@
       const facts = [length(option.distance_m / 1000)];
       if (option.highway >= 0.05) facts.push(`${Math.round(option.highway * 100)}% highway`);
       if (ticked("interests").length) facts.push(`${option.sights} sight${option.sights === 1 ? "" : "s"} nearby`);
+      if (option.gap_m) facts.push(`${length(option.gap_m / 1000)} without ${field("vehicle").value === "ev" ? "a fast charger" : "gas"}, more than your range`);
       if (option.toll) facts.push("has tolls");
       if (option.ferry) facts.push("has a ferry");
       const past = option.via.length && !option.recommended ? `Goes past ${option.via.map((via) => via.name).join(", ")}.` : "";

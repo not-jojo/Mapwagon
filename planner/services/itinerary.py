@@ -210,35 +210,56 @@ def _as_item(place):
 # --- Fuel -----------------------------------------------------------------
 
 
-def _add_fuel(track, days, prefs, warnings):
+def fuel_stops(track, prefs):
+    """Where to fill up so the car never runs dry. Returns (stations, gaps longer than the range)."""
     kind = "ev" if prefs["vehicle"] == "ev" else "fuel"
-    word = "charger" if kind == "ev" else "gas station"
     tank = prefs["range_km"] * 1000
-    last = 0.0
+    stations, gaps, last = [], [], 0.0
+
+    def best(low, high, aim):
+        start, end = last + tank * low, min(track.length, last + tank * high)
+        if start >= end:
+            return None
+        for radius in (3_000, 10_000):
+            found = places.along(track, kind, radius, start=start, end=end, limit=800)
+            found = [p for p in found if p["pos"] > last + tank * 0.02]
+            if found:
+                target = last + tank * aim
+                return min(found, key=lambda p: p["off"] / 3000 + abs(p["pos"] - target) / (tank * 0.3) - p["score"] * 0.8)
+        return None
+
     while track.length - last > tank * 0.85:
-        station = None
-        for low, high in ((0.55, 0.85), (0.25, 0.95)):
-            start, end = last + tank * low, min(track.length, last + tank * high)
-            aim = last + tank * 0.75
-            for radius in (3_000, 10_000):
-                found = places.along(track, kind, radius, start=start, end=end, limit=800)
-                if found:
-                    station = min(
-                        found, key=lambda p: p["off"] / 3000 + abs(p["pos"] - aim) / (tank * 0.3) - p["score"] * 0.8
-                    )
-                    break
-            if station:
+        # Usually near three quarters used; earlier when the road ahead is empty.
+        station = best(0.55, 0.85, 0.75) or best(0.25, 0.92, 0.75) or best(0.03, 0.25, 0.25)
+        if not station:
+            if track.length - last <= tank * 0.95:
                 break
-        if station:
-            last = station["pos"]
-            day = next((d for d in days if d["kind"] == "drive" and d["start"] <= last <= d["end"]), None)
-            if day:
-                day["items"].append(_as_item(station))
-        else:
-            stretch = round(tank * 0.7 / 1000)
-            day = next((d for d in days if d["end"] >= last + tank * 0.25), days[-1])
-            warnings.append(f"Day {days.index(day) + 1}: no {word} found for about {stretch} km. Fill up before you set off.")
-            last += tank * 0.95
+            station = best(0.92, 3, 0.92)
+            reached = station["pos"] if station else min(track.length, last + tank * 3)
+            gaps.append({"start": last, "length": round(reached - last)})
+            if not station:
+                last = reached
+                continue
+        stations.append(station)
+        last = station["pos"]
+    return stations, gaps
+
+
+def _add_fuel(track, days, prefs, warnings):
+    stations, gaps = fuel_stops(track, prefs)
+    drives = [day for day in days if day["kind"] == "drive"]
+    for station in stations:
+        day = next((d for d in drives if d["start"] <= station["pos"] <= d["end"]), drives[-1])
+        day["items"].append(_as_item(station))
+    word = "fast charger" if prefs["vehicle"] == "ev" else "gas station"
+    for gap in gaps:
+        day = next((d for d in drives if d["end"] >= gap["start"]), drives[-1])
+        miles = prefs["units"] == "mi"
+        length = f"{gap['length'] / (1609.344 if miles else 1000):,.0f} {'mi' if miles else 'km'}"
+        warnings.append(
+            f"Day {days.index(day) + 1}: {length} without a {word} that we know of, which is more than your range. "
+            "Choose another route or find one before you go."
+        )
 
 
 # --- Clock ----------------------------------------------------------------

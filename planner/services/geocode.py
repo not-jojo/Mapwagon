@@ -1,5 +1,7 @@
 """Turn typed place names into coordinates. Covers the United States and Canada."""
 
+import unicodedata
+
 from django.conf import settings
 from django.core.cache import cache
 
@@ -22,6 +24,10 @@ REGIONS = {
 }  # fmt: skip
 
 
+def _plain(text):
+    return "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c)).strip()
+
+
 def in_bounds(lat, lon):
     west, south, east, north = BOUNDS
     return south <= lat <= north and west <= lon <= east
@@ -32,7 +38,7 @@ def search(query, limit=6):
     query = " ".join(query.split())[:120]
     if len(query) < 2:
         return []
-    key = "geo3:" + query.lower().encode("utf-8").hex()[:200]
+    key = "geo4:" + query.lower().encode("utf-8").hex()[:200]
     found = cache.get(key)
     if found is None:
         found = _photon(query)
@@ -69,12 +75,12 @@ def _photon(query):
         timeout=8,
     )
     out, seen = [], set()
-    typed = query.split(",")[0].strip().lower()
+    typed = _plain(query.split(",")[0])
 
     def rank(feature):
         info = feature.get("properties", {})
-        exact = (info.get("name") or "").lower() == typed
-        return 0 if exact and info.get("osm_value") in ("city", "town", "state") else 1
+        name = _plain(info.get("name") or "")
+        return 0 if info.get("osm_value") in ("city", "town", "state") and typed in (name, f"{name} city") else 1
 
     for feature in sorted(data.get("features", []), key=rank):  # stable: keeps the service's own order otherwise
         info = feature.get("properties", {})

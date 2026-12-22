@@ -3,8 +3,8 @@
 import logging
 from concurrent.futures import ThreadPoolExecutor
 
-from . import catalog, places, routing
-from .http import ServiceError
+from . import catalog, itinerary, places, routing
+from .http import NoRoad, ServiceError
 
 log = logging.getLogger("planner")
 
@@ -29,18 +29,16 @@ def compare(stops, prefs):
     keep_off = "highways" in avoid
 
     def fastest(via=()):
-        """The quickest road past `via`, unless it breaks one of the avoid rules."""
-        if not keep_off:
-            path = guide
-            if via:
-                order = sorted([(at, p) for at, p in zip(guide.stops, points)] + [(at, (lat, lon)) for lat, lon, at in via])
-                longer = routing.osrm([p for _, p in order])
-                wanted = [stop for stop, (at, _) in zip(longer.stops, order) if at in guide.stops]
-                path = routing.Route(longer.track, wanted)
-            route = routing.follow(points, path, **rules)
-            if not (route.toll and not rules["tolls"] or route.ferry and not rules["ferries"]):
-                return route
-        return routing.valhalla(points, guide, vias=via, highways=not keep_off, **rules)
+        """The quickest road past `via` that keeps to the avoid rules."""
+        if keep_off:
+            return routing.valhalla(points, guide, vias=via, highways=False, **rules)
+        if not via:
+            return routing.follow(points, guide, **rules)
+        order = sorted([(at, p, True) for at, p in zip(guide.stops, points)] + [(at, (lat, lon), False) for lat, lon, at in via])
+        path = routing.osrm([p for _, p, _ in order])
+        passed = [(*p, at) for at, (_, p, real) in zip(path.stops, order) if not real]
+        path.stops = [at for at, (_, _, real) in zip(path.stops, order) if real]
+        return routing.follow(points, path, vias=passed, **rules)
 
     jobs = {"direct": fastest}
     if vias:
@@ -54,7 +52,7 @@ def compare(stops, prefs):
         for key, future in waiting.items():
             try:
                 routes[key] = future.result()
-            except ServiceError as error:
+            except (ServiceError, NoRoad) as error:
                 log.warning("option %s failed: %s", key, error)
     if "direct" not in routes:
         # Never mix engines: their time estimates differ too much to compare.
@@ -95,7 +93,7 @@ def _pick_vias(points, guide, categories, reach):
         return []
     try:
         times, snapped = routing.detours([*points, *((p["lat"], p["lon"]) for p in shortlist)])
-    except ServiceError:
+    except (ServiceError, NoRoad):
         return []
     size = len(points)
     fixed = [(at, index) for index, at in enumerate(guide.stops)]
@@ -130,6 +128,7 @@ def _describe(key, route, vias, categories, prefs):
     for place in sorted(good, key=lambda p: -places.sight_value(p, radius))[: days * max(1, prefs["pace"]) * 2]:
         quality += max(0, places.sight_value(place, radius, seen))
         seen[place["category"]] = seen.get(place["category"], 0) + 1
+    _, gaps = itinerary.fuel_stops(route.track, prefs)
     names = {"direct": "Direct", "sights": "Sightseeing", "backroads": "Back roads"}
     return {
         "key": key,
@@ -140,6 +139,7 @@ def _describe(key, route, vias, categories, prefs):
         "toll": route.toll,
         "ferry": route.ferry,
         "sights": len(good),
+        "gap_m": max((gap["length"] for gap in gaps), default=0),
         "via": [{"id": v["id"], "name": v["name"], "lat": v["lat"], "lon": v["lon"]} for v in vias],
         "quality": quality,
         "route": route.to_json(),
@@ -155,6 +155,7 @@ def _rank(options, prefs):
             w_time * fastest / option["duration_s"]
             + w_sights * option.pop("quality") / best
             + w_roads * (1 - option["highway"])
+            - (0.5 if option["gap_m"] else 0)  # a stretch the car cannot cover
         )
     options.sort(key=lambda o: -o["score"])
     top = options[0]

@@ -14,10 +14,12 @@ import time
 from django.conf import settings
 
 from .geo import Track, decode, simplify
-from .http import ServiceError, request_json
+from .http import NoRoad, ServiceError, request_json
 
 log = logging.getLogger("planner")
 
+NO_ROAD = "No drivable road connects these places. Check for islands and towns without road access."
+STOP, VIA, MARK = "stop", "via", "mark"  # asked for, worth passing, only there to hold the line
 PIECE_M = 950_000
 FOLLOW_M = 120_000
 VALHALLA_GAP_S = 1.0  # the public server allows one request per second
@@ -70,9 +72,11 @@ def _osrm_get(service, points, params):
             data = request_json("GET", f"{base}/{service}/v1/driving/{path}", params=params, timeout=25)
             if data.get("code") == "Ok":
                 return data
-            error = ServiceError("No drivable road connects these places.")
+            error = ServiceError("A map service could not complete the request.", data)
         except ServiceError as failure:
             error = failure
+        if error.data.get("code") in ("NoRoute", "NoSegment", "NoTrips"):
+            raise NoRoad(NO_ROAD)
     raise error
 
 
@@ -116,64 +120,77 @@ def detours(points):
     return data["durations"], [source["distance"] for source in data["sources"]]
 
 
-def follow(points, guide, *, tolls=True, ferries=True):
-    """Drive the guide's road, but with Valhalla's times and road details."""
+def follow(points, guide, *, vias=(), tolls=True, ferries=True):
+    """Drive the guide's road, but with Valhalla's times and road details.
+
+    Where the guide uses a toll road or ferry that should be avoided, that piece of
+    the trip is routed again without holding it to the guide.
+    """
     marks = []
     for start, end in zip(guide.stops, guide.stops[1:]):
         count = int((end - start) // FOLLOW_M)
         for n in range(1, count + 1):
             at = start + (end - start) * n / (count + 1)
             marks.append((*guide.track.point_at(at), at))
-    return valhalla(points, guide, vias=marks, tolls=tolls, ferries=ferries)
+    return valhalla(points, guide, vias=vias, marks=marks, tolls=tolls, ferries=ferries)
 
 
-def valhalla(points, guide, *, vias=(), highways=True, tolls=True, ferries=True):
+def valhalla(points, guide, *, vias=(), marks=(), highways=True, tolls=True, ferries=True):
     """Route that respects what to avoid.
 
     `guide` is an OSRM route used to cut long trips into pieces.
-    `vias` are extra (lat, lon, metres along the guide) points to pass through.
+    `vias` are extra (lat, lon, metres along the guide) places to pass through.
+    `marks` are points in the same form that only keep the route on the guide's road.
     """
-    pieces = _pieces(points, guide, vias)
     auto = {
         # 0.3 leaves the freeway when a side road costs roughly a third more time.
         "use_highways": 1.0 if highways else 0.3,
         "use_tolls": 0.5 if tolls else 0.0,
         "use_ferry": 0.5 if ferries else 0.0,
     }
-    line, marks, stops = [], [[0.0, 0.0]], [0.0]
+    line, times, stops = [], [[0.0, 0.0]], [0.0]
     metres = seconds = highway = 0.0
     toll = ferry = False
-    for piece in pieces:
-        _wait_for_turn()
-        body = {
-            # The radius lets a point on a divided highway match either side of it.
-            "locations": [
-                {"lat": lat, "lon": lon, "type": "break"} | ({} if real else {"radius": 100}) for lat, lon, real in piece
-            ],
-            "costing": "auto",
-            "costing_options": {"auto": auto},
-            "directions_type": "maneuvers",
-            "units": "kilometers",
-        }
-        data = request_json("POST", settings.VALHALLA_URL, json=body, timeout=30)
-        for leg, target in zip(data["trip"]["legs"], piece[1:]):
+    for piece in _pieces(points, guide, vias, marks):
+        legs = _ask(piece, auto)
+        parts = [part for leg in legs for part in leg["maneuvers"]]
+        breaks_rule = any(part.get("toll") and not tolls or part.get("ferry") and not ferries for part in parts)
+        if breaks_rule and any(node[2] == MARK for node in piece[1:-1]):
+            piece = [piece[0], *(node for node in piece[1:-1] if node[2] != MARK), piece[-1]]
+            legs = _ask(piece, auto)
+        for leg, target in zip(legs, piece[1:]):
             line += decode(leg["shape"], 6)
             for part in leg["maneuvers"]:
                 metres += part["length"] * 1000
                 seconds += part["time"]
                 if part["length"] > 0:
-                    marks.append([metres, seconds])
+                    times.append([metres, seconds])
                 if part.get("highway"):
                     highway += part["length"] * 1000
                 toll = toll or bool(part.get("toll"))
                 ferry = ferry or bool(part.get("ferry"))
-            if target[2]:
+            if target[2] == STOP:
                 stops.append(metres)
-    if len(marks) < 2:
-        raise ServiceError("No drivable road connects these places.")
-    return Route(
-        Track(simplify(line, _tolerance(metres)), marks), stops, highway / max(1, metres), toll, ferry, "valhalla"
-    )
+    if len(times) < 2:
+        raise NoRoad(NO_ROAD)
+    track = Track(simplify(line, _tolerance(metres)), times)
+    return Route(track, stops, highway / max(1, metres), toll, ferry, "valhalla")
+
+
+def _ask(piece, auto):
+    _wait_for_turn()
+    body = {
+        # The radius lets a point on a divided highway match either side of it.
+        "locations": [
+            {"lat": lat, "lon": lon, "type": "break"} | ({} if kind == STOP else {"radius": 100})
+            for lat, lon, kind in piece
+        ],
+        "costing": "auto",
+        "costing_options": {"auto": auto},
+        "directions_type": "maneuvers",
+        "units": "kilometers",
+    }
+    return request_json("POST", settings.VALHALLA_URL, json=body, timeout=30)["trip"]["legs"]
 
 
 def _tolerance(metres):
@@ -181,10 +198,11 @@ def _tolerance(metres):
     return max(20, min(120, metres / 25_000))
 
 
-def _pieces(points, guide, vias=()):
-    """Split into requests of a safe length. Each location is (lat, lon, is a real stop)."""
-    nodes = [(at, lat, lon, True) for at, (lat, lon) in zip(guide.stops, points)]
-    nodes += [(at, lat, lon, False) for lat, lon, at in vias]
+def _pieces(points, guide, vias=(), marks=()):
+    """Split into requests of a safe length. Each location is (lat, lon, STOP or VIA or MARK)."""
+    nodes = [(at, lat, lon, STOP) for at, (lat, lon) in zip(guide.stops, points)]
+    nodes += [(at, lat, lon, VIA) for lat, lon, at in vias]
+    nodes += [(at, lat, lon, MARK) for lat, lon, at in marks]
     nodes.sort(key=lambda node: node[0])  # stable, so equal positions keep the asked order
     filled = [nodes[0]]
     for node in nodes[1:]:
@@ -192,11 +210,11 @@ def _pieces(points, guide, vias=()):
         cuts = int((node[0] - start) // PIECE_M)
         for n in range(1, cuts + 1):
             at = start + (node[0] - start) * n / (cuts + 1)
-            filled.append((at, *guide.track.point_at(at), False))
+            filled.append((at, *guide.track.point_at(at), MARK))
         filled.append(node)
     pieces, current = [], [filled[0]]
     for node in filled[1:]:
-        if len(current) > 1 and (node[0] - current[0][0] > PIECE_M or len(current) >= 12):
+        if len(current) > 1 and (node[0] - current[0][0] > PIECE_M or len(current) >= 14):
             pieces.append(current)
             current = [current[-1]]
         current.append(node)

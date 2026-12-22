@@ -114,7 +114,22 @@ class ItineraryTests(TestCase):
 
     def test_warns_when_there_is_no_fuel(self):
         Place.objects.filter(kind="fuel").delete()
-        self.assertTrue(any("no gas station" in text for text in self.build(range_km=400)["warnings"]))
+        self.assertTrue(any("more than your range" in text for text in self.build(range_km=400)["warnings"]))
+
+    def test_fills_up_early_when_the_road_ahead_is_empty(self):
+        Place.objects.filter(kind="fuel").delete()
+        for km in (60, 420, 700):
+            make("fuel", "gas", f"Lonely {km}", km)
+        stations, gaps = itinerary.fuel_stops(self.track, prefs(range_km=400))
+        self.assertEqual([p["name"] for p in stations], ["Lonely 60", "Lonely 420", "Lonely 700"])
+        self.assertEqual(gaps, [])
+
+    def test_a_gap_longer_than_the_range_is_reported(self):
+        Place.objects.filter(kind="fuel", name__in=[f"Fuel {km}" for km in range(300, 800, 50)]).delete()
+        stations, gaps = itinerary.fuel_stops(self.track, prefs(range_km=400))
+        self.assertEqual(len(gaps), 1)
+        self.assertGreater(gaps[0]["length"], 400 * KM)
+        self.assertGreaterEqual(stations[-1]["pos"], 790 * KM)
 
     def test_electric_cars_get_chargers(self):
         for km in range(100, 1000, 100):
@@ -189,7 +204,29 @@ class RoutingTests(TestCase):
             self.assertEqual(a[-1], b[0])
         for piece in pieces:
             self.assertLessEqual(haversine(*piece[0][:2], *piece[-1][:2]), routing.PIECE_M * 1.05)
-        self.assertEqual([node[2] for piece in pieces for node in piece].count(True), 2)
+        self.assertEqual([node[2] for piece in pieces for node in piece].count(routing.STOP), 2)
+
+    def test_only_the_piece_with_a_toll_is_routed_again(self):
+        guide = routing.Route(straight(1800, 18), [0, 1800 * KM])
+        asked = []
+
+        def answer(piece, auto):
+            asked.append(len(piece))
+            toll = len(asked) == 1
+            part = {"length": 100, "time": 3600, "toll": toll}
+            return [{"shape": encode([a[:2], b[:2]], 6), "maneuvers": [part]} for a, b in zip(piece, piece[1:])]
+
+        with patch.object(routing, "_ask", side_effect=answer):
+            route = routing.follow([(50, -120), (50, -94.8)], guide, tolls=False)
+        self.assertEqual(asked[1], 2)  # the first piece again, without the guide's marks
+        self.assertEqual(len(asked), 3)
+        self.assertFalse(route.toll)
+        self.assertEqual(len(route.stops), 2)
+
+    def test_no_road_is_a_clear_answer(self):
+        down = ServiceError("x", {"code": "NoRoute"})
+        with patch.object(routing, "request_json", side_effect=down), self.assertRaisesMessage(ValueError, "No drivable road"):
+            routing.osrm([(21.3, -157.8), (47.6, -122.3)])
 
     def test_falls_back_to_one_engine_and_warns(self):
         guide = routing.Route(straight(), [0, 1000 * KM])
@@ -204,12 +241,16 @@ class RoutingTests(TestCase):
 
     def test_priority_changes_the_recommendation(self):
         def option(key, seconds, quality, highway):
-            return {"key": key, "duration_s": seconds, "quality": quality, "highway": highway, "sights": 5, "via": []}
+            return {"key": key, "duration_s": seconds, "quality": quality, "highway": highway, "sights": 5, "via": [], "gap_m": 0}
 
         for priority, best in (("quick", "direct"), ("scenic", "backroads")):
             found = [option("direct", 36000, 3, 0.95), option("backroads", 46000, 9, 0.2)]
             options._rank(found, prefs(priority=priority))
             self.assertEqual(found[0]["key"], best)
+        found = [option("direct", 36000, 9, 0.2), option("backroads", 46000, 3, 0.9)]
+        found[0]["gap_m"] = 500_000
+        options._rank(found, prefs(priority="quick"))
+        self.assertEqual(found[0]["key"], "backroads")
 
 
 class GeocodeTests(TestCase):
@@ -224,6 +265,16 @@ class GeocodeTests(TestCase):
             found = geocode.search("vancouver")
         self.assertEqual([p["name"] for p in found], ["Vancouver", "Vancouver Island"])
         self.assertEqual(found[0]["region"], "BC")
+
+    def test_quebec_city_is_the_city(self):
+        def feature(name, kind):
+            info = {"name": name, "osm_value": kind, "countrycode": "CA", "state": "Quebec", "country": "Canada"}
+            return {"properties": info, "geometry": {"coordinates": [-71.2, 46.8]}}
+
+        cache.clear()
+        reply = {"features": [feature("Québec City Airport", "aerodrome"), feature("Québec", "city")]}
+        with patch.object(geocode, "request_json", return_value=reply):
+            self.assertEqual(geocode.search("Quebec City")[0]["name"], "Québec")
 
 
 class StopTests(TestCase):

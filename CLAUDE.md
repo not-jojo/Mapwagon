@@ -1,0 +1,17 @@
+# RoadQuest
+
+Django 6.1 road trip planner on Vercel (Hobby, region `pdx1`) with Neon Postgres. SQLite locally. No API keys.
+
+- Run: `.venv/bin/python manage.py runserver`. Tests: `.venv/bin/python manage.py test --parallel 6` (about 10 s, no network).
+- Dependencies live in `pyproject.toml` only. Install with `uv pip install --python .venv/bin/python -r pyproject.toml`.
+- `manage.py prepare_release` runs migrations and creates the cache table. Vercel runs it on production builds only.
+- `manage.py load_places` replaces all of `planner_place` from `data/places.csv.gz`. Trips keep their own copy of each place, so reloading never breaks a saved trip.
+- `data/` is excluded from the deployment by `.vercelignore`.
+
+## Things that are easy to break
+- Time estimates from OSRM and Valhalla differ by about 15%, so never compare routes from different engines. OSRM picks the fast road, Valhalla follows it (`routing.follow`). Left alone, Valhalla sometimes misses the obvious road (Vancouver to Banff came out 2 h too long).
+- Valhalla's public server: 1 request per second, about 1,500 km per request (`PIECE_M`).
+- Do not use the public Overpass servers for live requests: all four failed at once when tested on 2026-12-22.
+- The Content Security Policy in `settings.py` lists every outside host the browser may use. New image or tile hosts must be added there. No inline scripts or styles.
+- Static files use Django's manifest storage: `static import` between scripts would not be rewritten, so the map library is loaded with `import()` from a URL in the page.
+- Design: colours follow road signs (green directions, brown sights, blue services, yellow centre line). Typeface is Overpass, self-hosted.

@@ -1,0 +1,95 @@
+import datetime
+from urllib.parse import quote
+
+from django import template
+from django.utils.timezone import now
+
+from ..models import Place, Trip
+from ..services import catalog
+
+register = template.Library()
+
+
+@register.filter
+def distance(metres, units="km"):
+    value = (metres or 0) / (1609.344 if units == "mi" else 1000)
+    return f"{value:.1f} {units}" if value < 10 else f"{value:,.0f} {units}"
+
+
+@register.filter
+def duration(seconds):
+    hours, minutes = divmod(round((seconds or 0) / 60), 60)
+    if not hours:
+        return f"{minutes} min"
+    return f"{hours} h {minutes} min" if minutes else f"{hours} h"
+
+
+@register.filter
+def time12(value):
+    hours, minutes = map(int, value.split(":"))
+    return f"{(hours % 12) or 12}:{minutes:02d} {'am' if hours < 12 else 'pm'}"
+
+
+@register.filter
+def day_date(value):
+    date = datetime.date.fromisoformat(value)
+    return f"{date:%A}, {date:%B} {date.day}"
+
+
+@register.filter
+def category(value):
+    return catalog.label(value)
+
+
+@register.filter
+def photo(name, width=330):
+    return f"https://commons.wikimedia.org/wiki/Special:FilePath/{quote(name)}?width={width}"
+
+
+@register.filter
+def photo_page(name):
+    return f"https://commons.wikimedia.org/wiki/File:{quote(name.replace(' ', '_'))}"
+
+
+@register.filter
+def wiki_page(name):
+    return f"https://en.wikipedia.org/wiki/{quote(name)}"
+
+
+@register.simple_tag
+def site_stats():
+    week = now() - datetime.timedelta(days=7)
+    kinds = {kind: Place.objects.filter(kind=kind).count() for kind in Place.Kind.values}
+    return {
+        "trips": Trip.objects.count(),
+        "week": Trip.objects.filter(created_at__gte=week).count(),
+        "recent": Trip.objects.defer("route", "plan")[:8],
+        "places": [(label, kinds[kind]) for kind, label in Place.Kind.choices],
+    }
+
+
+@register.filter
+def commas(value):
+    return f"{value:,}"
+
+
+@register.filter
+def visit(minutes):
+    hours, rest = divmod(minutes, 60)
+    if not hours:
+        return f"{rest} min"
+    half = "½" if rest == 30 else ("¼" if rest == 15 else "")
+    return f"{hours}{half} hour{'s' if hours > 1 or half else ''}"
+
+
+@register.filter
+def icon(item):
+    return catalog.icon(item)
+
+
+@register.filter
+def phone(value):
+    digits = "".join(c for c in value if c.isdigit())
+    if len(digits) == 11 and digits[0] == "1":
+        digits = digits[1:]
+    return f"{digits[:3]}-{digits[3:6]}-{digits[6:]}" if len(digits) == 10 else value

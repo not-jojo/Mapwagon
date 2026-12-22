@@ -1,0 +1,11 @@
+{% extends "admin/index.html" %}
+{% load roadquest %}
+{% block content %}
+{% site_stats as stats %}
+<dl class="rq-stats">
+  <div><dt>Trips</dt><dd>{{ stats.trips|commas }}</dd></div>
+  <div><dt>Trips this week</dt><dd>{{ stats.week|commas }}</dd></div>
+  {% for label, count in stats.places %}<div><dt>{{ label }}</dt><dd>{{ count|commas }}</dd></div>{% endfor %}
+</dl>
+{{ block.super }}
+{% endblock %}

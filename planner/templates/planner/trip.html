@@ -1,0 +1,26 @@
+{% extends "planner/base.html" %}
+{% load static roadquest %}
+{% block title %}{{ trip.title }} | RoadQuest{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'planner/vendor/maplibre-gl.css' %}">{% endblock %}
+{% block body_class %}split trip{% endblock %}
+{% block content %}
+<main id="main" class="panel">
+  <h1>{{ trip.title }}</h1>
+  <p class="lede">{{ trip.days }} day{{ trip.days|pluralize }} on the {{ trip.prefs.option|lower }} route: {{ trip.distance_m|distance:units }} and {{ trip.duration_s|duration }} of driving.</p>
+  <div class="row tools">
+    <button type="button" class="quiet" id="copy">Copy link</button>
+    <button type="button" class="quiet" id="print">Print</button>
+    {% if can_edit %}
+    <form method="post" action="{% url 'trip_delete' trip.slug %}" id="delete">{% csrf_token %}<button class="quiet danger">Delete trip</button></form>
+    {% endif %}
+  </div>
+  <p id="status" class="status" role="status"></p>
+  <div id="days"{% if can_edit %} data-edit="{% url 'trip_edit' trip.slug %}"{% endif %}>{% include "planner/_days.html" %}</div>
+  <p class="fine">Times are estimates in your starting time zone and leave out traffic. Check opening hours, road closures, prices and availability before you go. Places from Overture Maps, Wikidata and the US Department of Energy; photos from Wikimedia Commons; roads from OpenStreetMap.</p>
+</main>
+<div id="map" class="map" role="region" aria-label="Map of the trip" data-library="{% static 'planner/vendor/maplibre-gl.mjs' %}" data-worker="{% static 'planner/vendor/maplibre-gl-worker.mjs' %}"></div>
+{{ data|json_script:"trip-data" }}
+<script defer src="{% static 'planner/common.js' %}"></script>
+<script defer src="{% static 'planner/trip.js' %}"></script>
+{% endblock %}

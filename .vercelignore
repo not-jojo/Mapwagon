@@ -1,0 +1,6 @@
+.venv
+.git
+data
+*.sqlite3
+planner/tests
+README.md

@@ -1,0 +1,20 @@
+{% extends "planner/base.html" %}
+{% load roadquest %}
+{% block title %}My trips | RoadQuest{% endblock %}
+{% block content %}
+<main id="main" class="page">
+  <h1>My trips</h1>
+  {% if trips %}
+  <ul class="trips">
+    {% for trip in trips %}
+    <li><a href="{{ trip.get_absolute_url }}">{{ trip.title }}</a>
+      <p class="meta">{{ trip.start_date|date:"F j, Y" }}. {{ trip.days }} day{{ trip.days|pluralize }}, {{ trip.distance_m|distance:trip.prefs.units }}.</p></li>
+    {% endfor %}
+  </ul>
+  <p class="fine">Trips are remembered by this browser. To open one somewhere else, copy its link.</p>
+  {% else %}
+  <p class="lede">Trips you build in this browser are listed here.</p>
+  <p><a class="primary" href="{% url 'planner' %}">Plan a road trip</a></p>
+  {% endif %}
+</main>
+{% endblock %}

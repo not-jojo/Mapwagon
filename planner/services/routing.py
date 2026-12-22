@@ -1,0 +1,204 @@
+"""Road routes from two free engines.
+
+OSRM is quick, has no distance limit and reliably finds the fastest road, but its
+public server does not say what the road is like. Valhalla reports highways, tolls
+and ferries and can avoid them, but only accepts about 1,500 km per request and now
+and then misses the obvious road. So OSRM picks the way, Valhalla is asked to follow
+it, and Valhalla only finds its own way when something has to be avoided.
+"""
+
+import logging
+import threading
+import time
+
+from django.conf import settings
+
+from .geo import Track, decode, simplify
+from .http import ServiceError, request_json
+
+log = logging.getLogger("planner")
+
+PIECE_M = 950_000
+FOLLOW_M = 120_000
+VALHALLA_GAP_S = 1.0  # the public server allows one request per second
+_turn = threading.Lock()
+_next_turn = 0.0
+
+
+def _wait_for_turn():
+    global _next_turn
+    with _turn:
+        now = time.monotonic()
+        start = max(now, _next_turn)
+        _next_turn = start + VALHALLA_GAP_S
+    time.sleep(start - now)
+
+
+class Route:
+    """A track plus where each requested stop sits on it and what the road is like."""
+
+    def __init__(self, track, stops, highway=0.0, toll=False, ferry=False, engine="osrm"):
+        self.track = track
+        self.stops = stops  # position in metres of every requested point, in order
+        self.highway = highway  # share of the distance on motorways, 0 to 1
+        self.toll = toll
+        self.ferry = ferry
+        self.engine = engine
+
+    def to_json(self):
+        return {
+            **self.track.to_json(),
+            "stops": [round(s) for s in self.stops],
+            "highway": round(self.highway, 3),
+            "toll": self.toll,
+            "ferry": self.ferry,
+            "engine": self.engine,
+        }
+
+    @classmethod
+    def from_json(cls, data):
+        return cls(
+            Track.from_json(data), data["stops"], data["highway"], data["toll"], data["ferry"], data.get("engine", "osrm")
+        )
+
+
+def _osrm_get(service, points, params):
+    path = ";".join(f"{lon:.5f},{lat:.5f}" for lat, lon in points)
+    error = None
+    for base in settings.OSRM_URLS:
+        try:
+            data = request_json("GET", f"{base}/{service}/v1/driving/{path}", params=params, timeout=25)
+            if data.get("code") == "Ok":
+                return data
+            error = ServiceError("No drivable road connects these places.")
+        except ServiceError as failure:
+            error = failure
+    raise error
+
+
+def osrm(points):
+    data = _osrm_get("route", points, {"overview": "full", "geometries": "polyline", "steps": "true"})
+    route = data["routes"][0]
+    marks, stops = [[0.0, 0.0]], [0.0]
+    metres = seconds = highway = 0.0
+    toll = ferry = False
+    for leg in route["legs"]:
+        for step in leg["steps"]:
+            metres += step["distance"]
+            seconds += step["duration"]
+            if step["distance"] > 0:
+                marks.append([metres, seconds])
+            crossings = step.get("intersections", [])
+            classes = [c for crossing in crossings for c in crossing.get("classes", [])]
+            if crossings and classes.count("motorway") * 2 >= len(crossings):
+                highway += step["distance"]
+            toll = toll or "toll" in classes
+            ferry = ferry or step.get("mode") == "ferry"
+        stops.append(metres)
+    line = simplify(decode(route["geometry"]), _tolerance(metres))
+    return Route(Track(line, marks), stops, highway / max(1, metres), toll, ferry, "osrm")
+
+
+def best_order(points):
+    """Shortest order to visit the middle points, keeping the first and last in place."""
+    if len(points) < 4:
+        return list(range(len(points)))
+    data = _osrm_get(
+        "trip", points, {"source": "first", "destination": "last", "roundtrip": "false", "overview": "false"}
+    )
+    place = [stop["waypoint_index"] for stop in data["waypoints"]]
+    return sorted(range(len(points)), key=place.__getitem__)
+
+
+def detours(points):
+    """Driving seconds between every pair of points, and how far each one is from a road."""
+    data = _osrm_get("table", points, {"annotations": "duration"})
+    return data["durations"], [source["distance"] for source in data["sources"]]
+
+
+def follow(points, guide, *, tolls=True, ferries=True):
+    """Drive the guide's road, but with Valhalla's times and road details."""
+    marks = []
+    for start, end in zip(guide.stops, guide.stops[1:]):
+        count = int((end - start) // FOLLOW_M)
+        for n in range(1, count + 1):
+            at = start + (end - start) * n / (count + 1)
+            marks.append((*guide.track.point_at(at), at))
+    return valhalla(points, guide, vias=marks, tolls=tolls, ferries=ferries)
+
+
+def valhalla(points, guide, *, vias=(), highways=True, tolls=True, ferries=True):
+    """Route that respects what to avoid.
+
+    `guide` is an OSRM route used to cut long trips into pieces.
+    `vias` are extra (lat, lon, metres along the guide) points to pass through.
+    """
+    pieces = _pieces(points, guide, vias)
+    auto = {
+        # 0.3 leaves the freeway when a side road costs roughly a third more time.
+        "use_highways": 1.0 if highways else 0.3,
+        "use_tolls": 0.5 if tolls else 0.0,
+        "use_ferry": 0.5 if ferries else 0.0,
+    }
+    line, marks, stops = [], [[0.0, 0.0]], [0.0]
+    metres = seconds = highway = 0.0
+    toll = ferry = False
+    for piece in pieces:
+        _wait_for_turn()
+        body = {
+            # The radius lets a point on a divided highway match either side of it.
+            "locations": [
+                {"lat": lat, "lon": lon, "type": "break"} | ({} if real else {"radius": 100}) for lat, lon, real in piece
+            ],
+            "costing": "auto",
+            "costing_options": {"auto": auto},
+            "directions_type": "maneuvers",
+            "units": "kilometers",
+        }
+        data = request_json("POST", settings.VALHALLA_URL, json=body, timeout=30)
+        for leg, target in zip(data["trip"]["legs"], piece[1:]):
+            line += decode(leg["shape"], 6)
+            for part in leg["maneuvers"]:
+                metres += part["length"] * 1000
+                seconds += part["time"]
+                if part["length"] > 0:
+                    marks.append([metres, seconds])
+                if part.get("highway"):
+                    highway += part["length"] * 1000
+                toll = toll or bool(part.get("toll"))
+                ferry = ferry or bool(part.get("ferry"))
+            if target[2]:
+                stops.append(metres)
+    if len(marks) < 2:
+        raise ServiceError("No drivable road connects these places.")
+    return Route(
+        Track(simplify(line, _tolerance(metres)), marks), stops, highway / max(1, metres), toll, ferry, "valhalla"
+    )
+
+
+def _tolerance(metres):
+    """Keep more detail on short trips and fewer points on long ones."""
+    return max(20, min(120, metres / 25_000))
+
+
+def _pieces(points, guide, vias=()):
+    """Split into requests of a safe length. Each location is (lat, lon, is a real stop)."""
+    nodes = [(at, lat, lon, True) for at, (lat, lon) in zip(guide.stops, points)]
+    nodes += [(at, lat, lon, False) for lat, lon, at in vias]
+    nodes.sort(key=lambda node: node[0])  # stable, so equal positions keep the asked order
+    filled = [nodes[0]]
+    for node in nodes[1:]:
+        start = filled[-1][0]
+        cuts = int((node[0] - start) // PIECE_M)
+        for n in range(1, cuts + 1):
+            at = start + (node[0] - start) * n / (cuts + 1)
+            filled.append((at, *guide.track.point_at(at), False))
+        filled.append(node)
+    pieces, current = [], [filled[0]]
+    for node in filled[1:]:
+        if len(current) > 1 and (node[0] - current[0][0] > PIECE_M or len(current) >= 12):
+            pieces.append(current)
+            current = [current[-1]]
+        current.append(node)
+    pieces.append(current)
+    return [[node[1:] for node in piece] for piece in pieces]

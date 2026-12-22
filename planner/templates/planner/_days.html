@@ -1,0 +1,54 @@
+{% load roadquest %}
+{% if warnings %}<ul class="notes">{% for text in warnings %}<li>{{ text }}</li>{% endfor %}</ul>{% endif %}
+{% for day in days %}
+<section class="day" id="day-{{ day.n }}" data-day="{{ day.n }}">
+  <header>
+    <h2>Day {{ day.n }}{% if day.kind == "stay" %}, in {{ day.from }}{% else %}, {{ day.from }} to {{ day.to }}{% endif %}</h2>
+    <p>{{ day.date|day_date }}{% if day.kind == "drive" %}. {{ day.distance_m|distance:units }}, {{ day.drive_s|duration }} driving.{% endif %}</p>
+    {% if day.kind == "drive" %}<p class="row"><button type="button" class="link" data-show="{{ day.n }}">Show on map</button> <a href="{{ day.maps_url }}" target="_blank" rel="noopener">Directions in Google Maps</a></p>{% endif %}
+  </header>
+  <ol class="strip">
+    {% if day.kind == "drive" %}
+    <li class="end"><span class="dot"></span><p><time>{{ day.leave_at|time12 }}</time> Leave {{ day.from }}</p></li>
+    {% endif %}
+    {% for item in day.items %}{% include "planner/_item.html" with extra=False %}{% endfor %}
+    {% if day.kind == "drive" %}
+      {% if day.stay %}
+      <li class="service" id="place-{{ day.stay.id }}">
+        <span class="sign"><svg aria-hidden="true"><use href="#i-stay"/></svg></span>
+        <div class="what">
+          <p><time>{{ day.arrive_at|time12 }}</time> Arrive in {{ day.to }}</p>
+          <h3>{{ day.stay.name }}</h3>
+          {% include "planner/_contact.html" with place=day.stay %}
+          {% if day.stay_options %}
+          <details data-keep="stay-{{ day.n }}"><summary>Other places to stay</summary>
+            <ul class="choices">
+              {% for place in day.stay_options %}
+              <li><div><strong>{{ place.name }}</strong>{% include "planner/_contact.html" %}</div>
+                {% if can_edit %}<button type="button" class="quiet" data-action="stay" data-day="{{ day.n }}" data-place="{{ place.id }}" aria-label="Stay at {{ place.name }}">Stay here</button>{% endif %}</li>
+              {% endfor %}
+            </ul>
+          </details>
+          {% endif %}
+        </div>
+      </li>
+      {% else %}
+      <li class="end"><span class="dot"></span><p><time>{{ day.arrive_at|time12 }}</time> Arrive in {{ day.to }}</p></li>
+      {% endif %}
+    {% elif not day.items %}
+      <li class="end"><span class="dot"></span><p>A free day in {{ day.from }}</p></li>
+    {% endif %}
+  </ol>
+  {% if day.late %}<p class="notes">This day runs past 10 pm. Remove a stop or leave earlier.</p>{% endif %}
+  {% if day.extras %}
+  <details class="more" data-keep="more-{{ day.n }}"><summary>More to see {% if day.kind == "drive" %}along the way{% else %}nearby{% endif %}</summary>
+    <ul class="choices">
+      {% for item in day.extras %}
+      <li><div><strong>{{ item.name }}</strong><p class="meta">{{ item.category|category }}, {{ item.off|distance:units }} {% if day.kind == "drive" %}off the route{% else %}away{% endif %}{% if item.wiki %}. <a href="{{ item.wiki|wiki_page }}" target="_blank" rel="noopener" aria-label="Read about {{ item.name }}">Read about it</a>{% endif %}</p></div>
+        {% if can_edit %}<button type="button" class="quiet" data-action="add" data-day="{{ day.n }}" data-place="{{ item.id }}" aria-label="Add {{ item.name }}">Add</button>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+staticfiles/
+*.sqlite3
+*.sqlite3-*
+.env
+.env.*
+!.env.example
+.vercel
+.DS_Store
+.vscode/
+.idea/
+*.log

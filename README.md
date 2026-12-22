@@ -32,6 +32,8 @@ Vercel detects Django by itself. The project needs two settings: `SECRET_KEY`, a
 vercel env run -e production -- .venv/bin/python manage.py load_places
 ```
 
+Every push to `main` goes live by itself: GitHub Actions runs the tests, then a timer on the home server deploys the tested commit. To deploy by hand, run `vercel deploy --prod`.
+
 ## How it works
 
 | Part | Where |

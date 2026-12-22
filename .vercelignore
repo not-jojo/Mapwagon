@@ -4,3 +4,4 @@ data
 *.sqlite3
 planner/tests
 README.md
+.github

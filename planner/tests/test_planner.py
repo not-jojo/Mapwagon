@@ -272,7 +272,7 @@ class GeocodeTests(TestCase):
             return {"properties": info, "geometry": {"coordinates": [-71.2, 46.8]}}
 
         cache.clear()
-        replies = [{"features": [feature("Québec City Airport", "aerodrome")]}, {"features": [feature("Québec", "city")]}]
+        replies = [{"features": [feature("Québec City Airport", "aerodrome")]}, {"features": [feature("Quebec", "state"), feature("Québec", "city")]}]
         with patch.object(geocode, "request_json", side_effect=replies):
             self.assertEqual(geocode.search("Quebec City")[0]["name"], "Québec")
 

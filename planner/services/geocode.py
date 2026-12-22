@@ -38,7 +38,7 @@ def search(query, limit=6):
     query = " ".join(query.split())[:120]
     if len(query) < 2:
         return []
-    key = "geo5:" + query.lower().encode("utf-8").hex()[:200]
+    key = "geo6:" + query.lower().encode("utf-8").hex()[:200]
     found = cache.get(key)
     if found is None:
         found = _photon(query)
@@ -79,7 +79,9 @@ def _photon(query):
     def rank(feature):
         info = feature.get("properties", {})
         name = _plain(info.get("name") or "")
-        return 0 if info.get("osm_value") in ("city", "town", "state") and typed in (name, f"{name} city") else 1
+        if typed not in (name, f"{name} city"):
+            return 2
+        return {"city": 0, "town": 0, "state": 1}.get(info.get("osm_value"), 2)
 
     features = _ask_photon(query)
     if typed.endswith(" city") and not any(rank(feature) == 0 for feature in features):

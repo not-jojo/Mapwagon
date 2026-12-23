@@ -114,6 +114,16 @@
     catch { status.textContent = `Copy this link: ${location.href}`; }
   });
   $("print").addEventListener("click", () => print());
-  $("delete")?.addEventListener("submit", (event) => { if (!confirm("Delete this trip? This cannot be undone.")) event.preventDefault(); });
+
+  // Deleting asks first. The red button in the box belongs to the same form, so it is the one that really sends it.
+  const sure = $("sure");
+  $("delete")?.addEventListener("submit", (event) => {
+    if (event.submitter && sure.contains(event.submitter)) return;
+    event.preventDefault();
+    sure.showModal();
+  });
+  // A click on the dark area around the box lands on the dialog itself.
+  sure?.addEventListener("click", (event) => { if (event.target === sure || event.target.value === "keep") sure.close(); });
+
   draw(true);
 })();

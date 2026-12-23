@@ -20,6 +20,12 @@
     <button type="button" class="quiet" id="print"><svg aria-hidden="true"><use href="#i-print"/></svg>Print</button>
     {% if can_edit %}
     <form method="post" action="{% url 'trip_delete' trip.slug %}" id="delete">{% csrf_token %}<button class="quiet danger">Delete trip</button></form>
+    <dialog id="sure" class="sure" aria-labelledby="sure-title">
+      {% include "planner/_scene.html" %}
+      <h2 id="sure-title">Delete this trip?</h2>
+      <p>You can’t get it back.</p>
+      <div class="row"><button type="button" class="quiet" value="keep" autofocus>Keep it</button><button class="primary stop" form="delete">Delete</button></div>
+    </dialog>
     {% endif %}
   </div>
   <p id="status" class="status" role="status"></p>

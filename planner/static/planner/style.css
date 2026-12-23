@@ -420,6 +420,19 @@ summary span { font: 400 1rem/1.35 var(--text); color: var(--soft); }
 .choices strong { font-weight: 650; }
 .picked > .what { border-radius: 10px; background: #fff2c9; box-shadow: 0 0 0 8px #fff2c9; }
 
+/* The box that asks before a trip is deleted */
+.sure { width: min(380px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 20px; overflow: hidden; color: var(--ink); background: var(--paper); box-shadow: 0 18px 50px rgba(9, 38, 28, .45); text-align: center; }
+.sure::backdrop { background: rgba(9, 38, 28, .6); }
+.sure .scene { --art: 900px; position: relative; z-index: 0; height: 120px; }
+.sure .scene > div { background-position: 46% calc(100% + 58px); }
+.sure h2 { margin: 22px 24px 0; }
+.sure p { margin: 6px 24px 0; color: var(--soft); }
+.sure .row { display: grid; align-items: stretch; grid-template-columns: 1fr 1fr; gap: 12px; padding: 22px 24px 26px; }
+.sure .quiet { justify-content: center; border-radius: var(--round); font: 750 1.125rem/1.35 var(--display); }
+.stop, .stop:hover { color: #fff; background: var(--red); box-shadow: 0 4px 0 #6f1710; }
+.stop:hover { background: #b52f25; }
+.stop:active { box-shadow: 0 1px 0 #6f1710; }
+
 /* My trips */
 .trips { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; }
 .trips a { display: block; height: 100%; padding-bottom: 14px; border-radius: 18px; overflow: hidden; color: var(--ink); background: var(--mist); text-decoration: none; transition: transform .15s; }

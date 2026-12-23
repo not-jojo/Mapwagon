@@ -1,6 +1,8 @@
-# RoadQuest
+# Mapwagon
 
-Django 6.1 road trip planner on Vercel (Hobby, region `pdx1`) with Neon Postgres. No API keys.
+Called RoadQuest until 2026-12-23. This folder, the deploy timer and the Neon database keep the old name.
+
+Django 6.1 road trip planner on Vercel (Hobby, region `pdx1`) with Neon Postgres. No API keys. Live at https://mapwagon.vercel.app.
 
 - Two separate databases: the live site uses Neon. Running it on this computer uses the file `db.sqlite3` (not in git), so local trips and changes never reach the live site.
 - Run: `.venv/bin/python manage.py runserver`. Tests: `.venv/bin/python manage.py test --parallel 6` (about 2 s, no network).
@@ -11,6 +13,7 @@ Django 6.1 road trip planner on Vercel (Hobby, region `pdx1`) with Neon Postgres
 - **A push to `main` goes live by itself**: GitHub Actions runs the tests, then `roadquest-deploy.timer` on the home server deploys the commit (`~/projects/server/roadquest-deploy/CLAUDE.md`). By hand: `vercel deploy --prod --yes`.
 
 ## Things that are easy to break
+- Keep the old address `roadquest-eight.vercel.app` on the Vercel project. It sends visitors to the new one and brings their saved trips along (`planner/moving.py`), because browsers keep cookies per address.
 - Road results are kept in the cache for a day under `road1:` keys. Raise that number in `routing.key_for` when routes are worked out differently, or old ones keep showing up.
 - In `options.compare_steps`, only the main thread may use the database or cache. The worker threads would open connections that nobody closes.
 - Rate limits are counted in the table `planner_hits` with one SQL statement (`security.hit`), not in the cache, so requests at the same moment all count.

@@ -23,14 +23,21 @@
     if (move) map.fit(line);
   }
 
-  // From the map to the plan: the place stays marked until another one is picked.
+  const unmark = () => days.querySelector(".picked")?.classList.remove("picked");
+
+  // From the map to the plan: the place stays marked until a click anywhere else.
   function reveal(id) {
     const item = $(`place-${id}`);
     if (!item) return;
     unfold();
-    days.querySelector(".picked")?.classList.remove("picked");
+    unmark();
     item.classList.add("picked");
     item.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
+  }
+
+  // iPhones send no click to the document for plain text or the map, so each part of the page listens.
+  for (const part of document.body.children) {
+    part.addEventListener("click", (event) => { if (!event.target.closest("button.pin, .picked")) unmark(); });
   }
 
   // From the plan to the map: pointing at a place lights up its pin.

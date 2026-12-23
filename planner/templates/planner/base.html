@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}RoadQuest: road trip planner{% endblock %}</title>
-  <meta name="description" content="Plan a road trip with several stops. RoadQuest suggests routes and finds sights, places to sleep and fuel along the way.">
+  <title>{% block title %}Mapwagon: road trip planner{% endblock %}</title>
+  <meta name="description" content="Plan a road trip with several stops. Mapwagon suggests routes and finds sights, places to sleep and fuel along the way.">
   <meta name="theme-color" content="{% block theme %}#0f3d2e{% endblock %}">
   {% block meta %}{% endblock %}
   <link rel="icon" href="{% static 'planner/favicon.svg' %}" type="image/svg+xml">
@@ -18,7 +18,7 @@
   <a class="skip" href="#main">Skip to content</a>
   {% with here=request.resolver_match.url_name %}
   <header class="top">
-    <a class="brand" href="{% url 'home' %}"><svg aria-hidden="true"><use href="#i-mark"/></svg>RoadQuest</a>
+    <a class="brand" href="{% url 'home' %}"><svg aria-hidden="true"><use href="#i-mark"/></svg>Mapwagon</a>
     <nav aria-label="Main">
       <a href="{% url 'planner' %}"{% if here == "planner" %} aria-current="page"{% endif %}>Plan</a>
       <a href="{% url 'classics' %}"{% if here == "classics" %} aria-current="page"{% endif %}>Classic trips</a>
@@ -34,7 +34,7 @@
   {% block footer %}
   <footer class="foot">
     <div class="wrap">
-      <p class="brand"><svg aria-hidden="true"><use href="#i-mark"/></svg>RoadQuest</p>
+      <p class="brand"><svg aria-hidden="true"><use href="#i-mark"/></svg>Mapwagon</p>
       <nav aria-label="Footer">
         <a href="{% url 'planner' %}">Plan a trip</a>
         <a href="{% url 'classics' %}">Classic trips</a>

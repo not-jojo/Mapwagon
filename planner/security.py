@@ -15,6 +15,7 @@ from .models import Hits
 
 OWNER_COOKIE = "rq_owner"
 OWNER_AGE = 60 * 60 * 24 * 365
+UNITS_COOKIE = "rq_units"  # set by the switch at the top of every page
 
 
 def client_ip(request):

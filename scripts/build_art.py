@@ -1,4 +1,4 @@
-"""Draws the landscape behind RoadQuest: python scripts/build_art.py
+"""Draws the landscape behind Mapwagon: python scripts/build_art.py
 
 Three layers share one 2400 x 900 canvas, so the page can stack them and move them apart while scrolling:
 far (sun and mountains), mid (forest and lake), near (meadow, road, trees). treeline.svg is a repeating

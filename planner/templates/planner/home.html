@@ -1,5 +1,5 @@
 {% extends "planner/base.html" %}
-{% load static roadquest %}
+{% load static mapwagon %}
 {% block theme %}#74c3d3{% endblock %}
 {% block body_class %}home{% endblock %}
 {% block content %}
@@ -8,7 +8,7 @@
     {% include "planner/_scene.html" with car=True %}
     <div class="wrap">
       <h1>Where do you want to drive?</h1>
-      <p class="lede">Name a start and a finish. RoadQuest compares the roads, then plans each day with sights, places to sleep and fuel.</p>
+      <p class="lede">Name a start and a finish. Mapwagon compares the roads, then plans each day with sights, places to sleep and fuel.</p>
       <form id="start" class="go" action="{% url 'planner' %}" method="get">
         <div class="slot name"><label for="from">From</label><input type="text" id="from" name="from" placeholder="City or town" maxlength="80" autocomplete="off" spellcheck="false" required></div>
         <div class="slot name"><label for="to">To</label><input type="text" id="to" name="to" placeholder="City or town" maxlength="80" autocomplete="off" spellcheck="false" required></div>
@@ -46,7 +46,7 @@
   <section class="band forest">
     <div class="wrap sample">
       <div>
-        <h2>You choose the stops, RoadQuest plans the days</h2>
+        <h2>You choose the stops, Mapwagon plans the days</h2>
         <ul class="gets">
           <li><span class="sign"><svg aria-hidden="true"><use href="#i-winding"/></svg></span><div><h3>Routes side by side</h3><p>The direct road, the scenic one and the back roads, with a reason for the best match.</p></div></li>
           <li class="sight"><span class="sign"><svg aria-hidden="true"><use href="#i-nature"/></svg></span><div><h3>Sights worth the stop</h3><p>Parks, lakes, landmarks and more, chosen from what you like and how fast you travel.</p></div></li>
@@ -55,7 +55,7 @@
         </ul>
       </div>
       <figure class="journal">
-        <figcaption>Day 2 of a plan RoadQuest made from Vancouver to Calgary</figcaption>
+        <figcaption>Day 2 of a plan Mapwagon made from Vancouver to Calgary</figcaption>
         <h3>Salmon Arm to Banff</h3>
         <p class="meta">{{ 387000|distance:units }}, 4 h 30 min driving</p>
         <ol class="strip">

@@ -17,7 +17,7 @@
 
   // Someone who planned here before can go straight back to it.
   try {
-    const names = (JSON.parse(localStorage.getItem("roadquest-plan"))?.stops || []).map((stop) => stop.name).filter(Boolean);
+    const names = (JSON.parse(localStorage.getItem("mapwagon-plan"))?.stops || []).map((stop) => stop.name).filter(Boolean);
     if (names.length > 1) {
       const link = document.getElementById("carry-on");
       link.textContent = `Carry on with ${names[0]} to ${names.at(-1)}`;

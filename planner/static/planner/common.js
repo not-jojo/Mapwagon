@@ -48,7 +48,7 @@ window.RQ = (() => {
   // With `progress`, the server may answer line by line and say how far along it is.
   async function post(url, body, { progress, signal } = {}) {
     const token = document.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
-    const lost = (error) => (error.name === "AbortError" ? error : new Error("Could not reach RoadQuest. Check your connection and try again."));
+    const lost = (error) => (error.name === "AbortError" ? error : new Error("Could not reach Mapwagon. Check your connection and try again."));
     let reply;
     try {
       reply = await fetch(url, { method: "POST", signal, headers: { "Content-Type": "application/json", "X-CSRFToken": token, Accept: progress ? "application/x-ndjson, application/json" : "application/json" }, body: JSON.stringify(body) });

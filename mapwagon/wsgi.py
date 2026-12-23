@@ -2,6 +2,6 @@ import os
 
 from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "roadquest.settings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "mapwagon.settings")
 
 application = get_wsgi_application()

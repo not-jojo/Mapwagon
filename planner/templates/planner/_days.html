@@ -1,4 +1,4 @@
-{% load roadquest %}
+{% load mapwagon %}
 {% if warnings %}<ul class="notes">{% for warning in warnings %}<li>{{ warning|told:units }}</li>{% endfor %}</ul>{% endif %}
 {% for day in days %}
 <section class="day" id="day-{{ day.n }}" data-day="{{ day.n }}">

@@ -1,6 +1,6 @@
-# RoadQuest
+# Mapwagon
 
-A road trip planner. Add your stops, choose what you like, and RoadQuest compares routes and builds a day-by-day plan with sights, places to sleep and fuel.
+A road trip planner. Add your stops, choose what you like, and Mapwagon compares routes and builds a day-by-day plan with sights, places to sleep and fuel.
 
 - **Several destinations**, with nights at each one, and an option to put them in the shortest order
 - **Route choices** (direct, sightseeing, back roads) ranked by your filters, with a reason for the top pick

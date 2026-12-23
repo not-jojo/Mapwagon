@@ -64,6 +64,6 @@ def clean_stops(raw):
                     raise ValueError
                 clean.update(lat=lat, lon=lon)
         except (TypeError, ValueError):
-            raise ValueError(f"“{clean['name']}” is not a place RoadQuest can use.") from None
+            raise ValueError(f"“{clean['name']}” is not a place Mapwagon can use.") from None
         stops.append(clean)
     return stops

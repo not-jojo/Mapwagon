@@ -4,8 +4,8 @@ from django.utils.html import format_html
 from .models import Place, Trip
 from .security import CarefulLoginForm
 
-admin.site.site_header = "RoadQuest admin"
-admin.site.site_title = "RoadQuest admin"
+admin.site.site_header = "Mapwagon admin"
+admin.site.site_title = "Mapwagon admin"
 admin.site.index_title = "Overview"
 admin.site.index_template = "admin/overview.html"
 admin.site.login_form = CarefulLoginForm

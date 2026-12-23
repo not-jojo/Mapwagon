@@ -26,7 +26,11 @@ VERCEL_HOSTS = [
     for name in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL")
     if os.getenv(name)
 ]
+SITE_HOST = "mapwagon.vercel.app"
+OLD_HOSTS = ["roadquest-eight.vercel.app"]  # planner.moving sends their visitors on to SITE_HOST
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS") + VERCEL_HOSTS
+if ON_VERCEL:
+    ALLOWED_HOSTS += [SITE_HOST, *OLD_HOSTS]
 if DEBUG:
     ALLOWED_HOSTS += ["localhost", "127.0.0.1", "[::1]", "testserver"]
 CSRF_TRUSTED_ORIGINS = [f"https://{host}" for host in ALLOWED_HOSTS if "." in host]
@@ -43,6 +47,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "planner.moving.OldAddress",
     "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -52,8 +57,8 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "roadquest.urls"
-WSGI_APPLICATION = "roadquest.wsgi.application"
+ROOT_URLCONF = "mapwagon.urls"
+WSGI_APPLICATION = "mapwagon.wsgi.application"
 
 TEMPLATES = [
     {

@@ -2,7 +2,7 @@
   const { el, icon, decode, post, openMap, suggest, units, unitsKnown, setUnits, unfold } = window.RQ;
   const $ = (id) => document.getElementById(id);
   const form = $("plan"), list = $("stops"), results = $("results"), setup = $("setup");
-  const KEY = "roadquest-plan";
+  const KEY = "mapwagon-plan";
   const MAX = 12;
   const mapReady = openMap($("map"));
   let stops = [{ name: "" }, { name: "", nights: 0 }];

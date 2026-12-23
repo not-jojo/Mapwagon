@@ -5,10 +5,12 @@ from unittest.mock import Mock, patch
 
 import requests
 from django.contrib.auth import get_user_model
+from django.core import signing
 from django.core.cache import cache
+from django.http import HttpResponse
 from django.test import SimpleTestCase, TestCase, override_settings
 
-from planner import security, views
+from planner import moving, security, views
 from planner.forms import clean_stops
 from planner.models import Hits, Place, Trip
 from planner.services import classics, geocode, http, itinerary, options, places, routing
@@ -629,6 +631,45 @@ class SiteTests(TestCase):
         trip, url = self.make_trip()
         self.client.cookies["rq_owner"] = trip.owner
         self.assertEqual(self.post(url + "edit/", {"action": "remove", "day": 1, "place": 1}).status_code, 403)
+
+    def test_the_old_address_brings_saved_trips_along(self):
+        old = {"HTTP_HOST": "old.example"}
+        with self.settings(OLD_HOSTS=["old.example"], SITE_HOST="testserver", ALLOWED_HOSTS=["old.example", "testserver"]):
+            self.assertEqual(self.client.get("/plan/?a=1&b=2", **old)["Location"], "https://testserver/plan/?a=1&b=2")
+            trip, url = self.make_trip()
+            self.client.cookies["rq_units"] = "mi"
+            move = self.client.get("/trips/?x=1", **old)["Location"]
+            self.assertTrue(move.startswith("https://testserver/moving/?pass="))
+            self.assertEqual(self.client.get("/api/places/?q=", **old).status_code, self.client.get("/api/places/?q=").status_code)
+
+            # A browser that is new here becomes the owner.
+            self.client.cookies.clear()
+            arrived = self.client.get(move)
+            self.assertEqual(arrived["Location"], "http://testserver/trips/?x=1")
+            self.assertEqual(arrived.cookies["rq_units"].value, "mi")
+            self.assertContains(self.client.get("/trips/"), "A to B")
+            self.assertContains(self.client.get(url), "data-action")
+            sly = signing.dumps({"owner": trip.owner, "units": "", "path": "//elsewhere.example/"}, salt=moving.SALT)
+            self.assertEqual(self.client.get("/moving/", {"pass": sly})["Location"], "http://testserver//elsewhere.example/")
+
+            # One that already has trips here gets the old ones added, also when the link is opened twice.
+            self.client.cookies.clear()
+            Trip.objects.create(owner="new", title="C to D", slug="other", start_date=trip.start_date, days=1, distance_m=1, duration_s=1, prefs=trip.prefs, route=trip.route, plan=trip.plan)
+            remembered = HttpResponse()
+            security.remember_owner(None, remembered, "new")
+            self.client.cookies["rq_owner"] = remembered.cookies["rq_owner"].value
+            for _ in range(2):
+                self.client.get(move)
+                self.assertContains(self.client.get("/trips/"), "A to B")
+                self.assertContains(self.client.get("/trips/"), "C to D")
+
+            # Old and made-up passes only lead to the front page.
+            self.client.cookies.clear()
+            with patch("django.core.signing.time.time", return_value=time.time() + 120):
+                late = self.client.get(move)
+            for reply in (late, self.client.get("/moving/?pass=made-up"), self.client.get("/moving/")):
+                self.assertEqual(reply["Location"], "http://testserver/")
+                self.assertNotIn("rq_owner", reply.cookies)
 
     def test_bad_requests(self):
         self.assertEqual(self.client.post("/api/routes/", "nope", content_type="application/json").status_code, 400)

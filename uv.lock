@@ -271,7 +271,7 @@ wheels = [
 ]
 
 [[package]]
-name = "roadquest"
+name = "mapwagon"
 version = "2.0.0"
 source = { virtual = "." }
 dependencies = [

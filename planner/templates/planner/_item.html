@@ -1,4 +1,4 @@
-{% load roadquest %}
+{% load mapwagon %}
 <li class="{% if item.kind == 'sight' %}sight{% elif item.kind == 'stop' %}place{% else %}service{% endif %}"{% if item.id %} id="place-{{ item.id }}"{% endif %}>
   <span class="sign"><svg aria-hidden="true"><use href="#i-{{ item|icon }}"/></svg></span>
   <div class="what">

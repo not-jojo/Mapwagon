@@ -13,14 +13,13 @@ from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from .forms import PrefsForm, clean_stops
 from .models import Place, Trip
-from .security import new_owner, owner_of, rate_limited, remember_owner
+from .security import UNITS_COOKIE, new_owner, owner_of, rate_limited, remember_owner
 from .services import catalog, classics, geocode, itinerary, options, routing
 from .services.geo import haversine
 from .services.http import ServiceError
 
 log = logging.getLogger("planner")
 MAX_TRIP_M = 12_000_000
-UNITS_COOKIE = "rq_units"  # set by the switch at the top of every page
 STREAM = "application/x-ndjson"
 
 

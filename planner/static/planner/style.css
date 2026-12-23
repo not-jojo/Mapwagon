@@ -34,6 +34,9 @@ img { max-width: 100%; }
 svg { width: 1.25em; height: 1.25em; flex: none; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ink); }
+/* The footer reaches the bottom of the window on short pages. */
+body:not(.split) { display: flex; flex-direction: column; min-height: 100svh; }
+body:not(.split) > main { flex: 1 0 auto; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 12px; top: 12px; z-index: 40; background: var(--paper); padding: 8px 12px; }
 
@@ -94,7 +97,7 @@ button, .primary { font: inherit; }
 /* Homepage */
 .home .top { position: absolute; inset: 0 0 auto; color: var(--ink); background: none; }
 .home .top nav a:not([aria-current]):hover { background: rgba(255, 255, 255, .5); }
-.hero { position: relative; isolation: isolate; min-height: clamp(640px, calc(100svh - 24px), 960px); padding: clamp(100px, 14vh, 150px) 0 clamp(250px, min(27vw, 42vh), 400px); }
+.hero { position: relative; isolation: isolate; min-height: clamp(640px, 100svh, 1400px); padding: clamp(100px, 14vh, 150px) 0 clamp(250px, min(27vw, 42vh), 400px); }
 .hero h1 { max-width: 14ch; font-size: clamp(2.5rem, 5.4vw, 4.25rem); line-height: .98; }
 .hero .lede { margin-top: 16px; color: var(--ink); font-size: 1.1875rem; max-width: 50ch; }
 .hero .car { --at-x: -.27; --run: .17; position: absolute; left: calc(50% + var(--art) * var(--at-x)); bottom: calc(var(--art) * .0335); width: calc(var(--art) * .118); }
@@ -114,10 +117,12 @@ button, .primary { font: inherit; }
 .postcards li { position: relative; }
 .postcards li:first-child { grid-row: span 2; }
 .card { position: relative; display: block; height: 100%; border-radius: 16px; overflow: hidden; color: #fff; background: var(--green); }
+.card:hover { color: #fff; }
 .card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease-out; }
 .card:hover img { transform: scale(1.035); }
 .over { position: absolute; inset: auto 0 0; padding: 64px 18px 13px; background: linear-gradient(transparent, rgba(9, 38, 28, .86) 62%); line-height: 1.35; }
 .over strong { display: block; font: 750 1.25rem/1.2 var(--display); }
+.card:hover strong { color: var(--yellow); }
 .postcards li:first-child .over strong { font-size: 1.875rem; }
 .credit { position: absolute; right: 10px; top: 10px; padding: 4px 10px 1px; border-radius: 99px; color: #fff; background: rgba(9, 38, 28, .66); font-size: .8125rem; text-decoration: none; }
 .credit:hover { color: #fff; background: var(--spruce); }
@@ -185,6 +190,8 @@ button, .primary { font: inherit; }
   .split .panel { grid-row: -2; grid-column: 1; overflow-y: auto; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: #b9caae transparent; }
   .split .map { grid-row: -2; grid-column: 2; }
   .trip { grid-template-columns: minmax(500px, 41vw) 1fr; }
+  /* A scrollbar would leave a white strip between the landscape and the map. The day tabs show the position. */
+  .split.trip .panel { scrollbar-gutter: auto; scrollbar-width: none; }
   .folded .map { grid-column: 1 / -1; }
   .fold { grid-row: -2; grid-column: 2; justify-self: start; align-self: center; width: 30px; height: 76px; padding: 0; border-radius: 0 14px 14px 0; box-shadow: 3px 0 10px rgba(15, 61, 46, .2); }
   .folded .fold { grid-column: 1; width: auto; padding: 0 16px 0 10px; }

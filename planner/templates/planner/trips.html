@@ -3,7 +3,7 @@
 {% block title %}My trips | RoadQuest{% endblock %}
 {% block content %}
 <main id="main">
-  <header class="page-head">
+  <header class="page-head{% if not trips %} tall{% endif %}">
     {% include "planner/_scene.html" %}
     <div class="wrap">
       <h1>My trips</h1>

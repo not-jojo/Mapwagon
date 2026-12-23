@@ -93,15 +93,72 @@ window.RQ = (() => {
   }
   for (const input of switches) input.addEventListener("change", () => setUnits(input.value));
 
+  // --- Suggestions under a place field -------------------------------------
+
+  // `typed` hears every change, `picked` hears the place someone chooses.
+  let serial = 0;
+  function suggest(input, box, { typed, picked }) {
+    const id = `suggest-${++serial}`;
+    let menu = null, places = [], active = -1, timer = 0, asked = 0;
+    for (const [key, value] of Object.entries({ role: "combobox", "aria-expanded": "false", "aria-autocomplete": "list" })) input.setAttribute(key, value);
+    const close = () => { menu?.remove(); menu = null; active = -1; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
+    const mark = (to) => {
+      active = (to + places.length) % places.length;
+      [...menu.children].forEach((item, i) => item.setAttribute("aria-selected", i === active));
+      input.setAttribute("aria-activedescendant", `${id}-${active}`);
+    };
+    const choose = (place) => { close(); picked(place); };
+    input.addEventListener("input", () => {
+      const text = input.value.trim();
+      input.removeAttribute("aria-invalid");
+      clearTimeout(timer);
+      typed(text);
+      if (text.length < 2) return close();
+      timer = setTimeout(async () => {
+        const turn = ++asked;
+        let found = [];
+        try {
+          const reply = await fetch(`/api/places/?q=${encodeURIComponent(text.toLowerCase())}`);
+          found = (await reply.json()).places || [];
+        } catch { /* no suggestions, the name still works */ }
+        if (turn !== asked || document.activeElement !== input) return;
+        close();
+        places = found;
+        if (!places.length) return;
+        menu = el("ul", { class: "suggest", role: "listbox", id, "aria-label": "Suggestions" }, ...places.map((place, i) =>
+          el("li", { role: "option", id: `${id}-${i}`, "aria-selected": "false", onmousedown: (event) => { event.preventDefault(); choose(place); } }, place.name, el("small", {}, place.detail))));
+        input.setAttribute("aria-controls", id);
+        input.setAttribute("aria-expanded", "true");
+        box.append(menu);
+      }, 220);
+    });
+    input.addEventListener("keydown", (event) => {
+      if (!menu) return;
+      if (event.key === "ArrowDown") { event.preventDefault(); mark(active + 1); }
+      else if (event.key === "ArrowUp") { event.preventDefault(); mark(active === -1 ? places.length - 1 : active - 1); }
+      else if (event.key === "Enter") { event.preventDefault(); choose(places[Math.max(0, active)]); }
+      else if (event.key === "Escape") close();
+    });
+    input.addEventListener("blur", () => { asked++; clearTimeout(timer); close(); });
+  }
+
   // --- Folding the panel away ----------------------------------------------
 
+  // Beside the map on a computer. On a phone the plan and the map take turns, so remember the place in the plan.
   const fold = document.getElementById("fold");
+  let readTo = 0;
   fold?.addEventListener("click", () => {
-    const folded = document.body.classList.toggle("folded");
+    const folded = !document.body.classList.contains("folded");
+    if (folded) readTo = scrollY;
+    document.body.classList.toggle("folded", folded);
     fold.setAttribute("aria-expanded", String(!folded));
-    fold.querySelector("span").textContent = folded ? "Show plan" : "Hide plan";
+    fold.querySelector(".wide-text").textContent = folded ? "Show plan" : "Hide plan";
+    fold.querySelector(".small-text").textContent = folded ? "Back to plan" : "Map";
+    if (!folded) scrollTo({ top: readTo, behavior: "instant" });
   });
-  const unfold = () => { if (document.body.classList.contains("folded")) fold.click(); };
+  const folded = () => document.body.classList.contains("folded");
+  const unfold = () => { if (folded()) fold.click(); };
+  const showMap = () => { if (!folded() && matchMedia("(max-width: 899px)").matches) fold.click(); };
 
   // --- Map -----------------------------------------------------------------
 
@@ -149,6 +206,37 @@ window.RQ = (() => {
     map.addControl({ onAdd: () => box, onRemove: () => box.remove() }, "top-left");
   }
 
+  // The plain grey map in the colours of the land: meadows, forests, lakes, and mountains in relief from afar.
+  const LAND = {
+    background: { "background-color": "#e7f0d6" },
+    park: { "fill-color": "#c5e2a6", "fill-opacity": 0.8 },
+    water: { "fill-color": "#9ad2da" },
+    landcover_wood: { "fill-color": "#b3d591", "fill-opacity": 0.75 },
+    landcover_glacier: { "fill-color": "#fbfefd" },
+    landcover_ice_shelf: { "fill-color": "#fbfefd" },
+    landuse_residential: { "fill-color": "#e6e4d2" },
+    waterway: { "line-color": "#86c5d1" },
+    building: { "fill-color": "#ddd9c4", "fill-outline-color": "#cbc6ad" },
+    road_area_pier: { "fill-color": "#e7f0d6" },
+    road_pier: { "line-color": "#e7f0d6" },
+    highway_motorway_subtle: { "line-color": "#c9b98a" },
+    highway_major_subtle: { "line-color": "#d3cbab" },
+    boundary_2: { "line-color": "#7f9586" },
+    boundary_3: { "line-color": "#9db0a0" },
+  };
+  function lush(style) {
+    const layers = style.layers.map((layer) => {
+      const paint = { ...layer.paint, ...LAND[layer.id] };
+      if (layer.id.startsWith("water_name") || layer.id === "waterway_line_label") Object.assign(paint, { "text-color": "#1f6474", "text-halo-color": "rgba(255,255,255,.55)" });
+      else if (layer.id.startsWith("label_")) Object.assign(paint, { "text-color": "#17322a", "text-halo-color": "rgba(247,251,240,.9)" });
+      return { ...layer, paint };
+    });
+    if (style.sources.ne2_shaded) {
+      layers.splice(1, 0, { id: "relief", type: "raster", source: "ne2_shaded", maxzoom: 8, paint: { "raster-opacity": ["interpolate", ["linear"], ["zoom"], 3, 0.62, 6, 0.5, 8, 0], "raster-saturation": 0.25 } });
+    }
+    return { ...style, layers };
+  }
+
   const line = (points) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: points } });
   const nothing = { type: "FeatureCollection", features: [] };
 
@@ -157,7 +245,8 @@ window.RQ = (() => {
     try {
       const gl = await import(new URL(box.dataset.library, location.href).href);
       gl.setWorkerUrl(new URL(box.dataset.worker, location.href).href);
-      const map = new gl.Map({ container: box, style: "https://tiles.openfreemap.org/styles/positron", ...HOME, maxPitch: 70, attributionControl: { compact: true } });
+      const map = new gl.Map({ container: box, ...HOME, maxPitch: 70, attributionControl: { compact: true } });
+      map.setStyle("https://tiles.openfreemap.org/styles/positron", { transformStyle: (_, style) => lush(style) });
       map.addControl(new gl.NavigationControl({ showCompass: false }), "top-right");
       map.dragRotate.disable();
       map.touchZoomRotate.disableRotation();
@@ -167,7 +256,7 @@ window.RQ = (() => {
       const width = (far, near) => ["interpolate", ["linear"], ["zoom"], 4, far, 9, near];
       const round = { "line-cap": "round", "line-join": "round" };
       for (const id of ["others", "road"]) map.addSource(id, { type: "geojson", data: nothing });
-      map.addLayer({ id: "others", type: "line", source: "others", layout: round, paint: { "line-color": "#8d9995", "line-width": width(3, 5) } }, under);
+      map.addLayer({ id: "others", type: "line", source: "others", layout: round, paint: { "line-color": "#7a8c80", "line-width": width(3, 5) } }, under);
       map.addLayer({ id: "edge", type: "line", source: "road", layout: round, paint: { "line-color": "#fff", "line-width": width(7, 13) } }, under);
       map.addLayer({ id: "road", type: "line", source: "road", layout: round, paint: { "line-color": colour("--asphalt"), "line-width": width(4.5, 9) } }, under);
       map.addLayer({ id: "centre", type: "line", source: "road", paint: { "line-color": colour("--yellow"), "line-width": width(1, 1.8), "line-dasharray": [5, 4] } }, under);
@@ -207,5 +296,5 @@ window.RQ = (() => {
     }
   }
 
-  return { el, icon, decode, post, openMap, units, unitsKnown, setUnits, distance, unfold };
+  return { el, icon, decode, post, openMap, suggest, units, unitsKnown, setUnits, distance, unfold, showMap };
 })();

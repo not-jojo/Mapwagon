@@ -2,19 +2,29 @@
 {% load roadquest %}
 {% block title %}My trips | RoadQuest{% endblock %}
 {% block content %}
-<main id="main" class="page">
-  <h1>My trips</h1>
+<main id="main">
+  <header class="page-head">
+    {% include "planner/_scene.html" %}
+    <div class="wrap">
+      <h1>My trips</h1>
+      <p class="lede">{% if trips %}Remembered by this browser. To open one somewhere else, copy its link.{% else %}Trips you build in this browser are kept here.{% endif %}</p>
+      {% if not trips %}<p class="row"><a class="primary" href="{% url 'planner' %}">Plan a road trip</a> <a class="quiet" href="{% url 'classics' %}">Browse classic trips</a></p>{% endif %}
+    </div>
+  </header>
   {% if trips %}
-  <ul class="trips">
-    {% for trip in trips %}
-    <li><a href="{{ trip.get_absolute_url }}">{{ trip.title }}</a>
-      <p class="meta">{{ trip.start_date|date:"F j, Y" }}. {{ trip.days }} day{{ trip.days|pluralize }}, {% with shown=units|default:trip.prefs.units %}{{ trip.distance_m|distance:shown }}{% endwith %}.</p></li>
-    {% endfor %}
-  </ul>
-  <p class="fine">Trips are remembered by this browser. To open one somewhere else, copy its link.</p>
-  {% else %}
-  <p class="lede">Trips you build in this browser are listed here.</p>
-  <p><a class="primary" href="{% url 'planner' %}">Plan a road trip</a></p>
+  <div class="wrap page">
+    <ul class="trips">
+      {% for trip in trips %}
+      <li><a href="{{ trip.get_absolute_url }}">
+        {% sketch trip.prefs.stops %}
+        <h2>{{ trip.title }}</h2>
+        <p class="meta">{{ trip.start_date|date:"F j, Y" }}</p>
+        <p class="facts"><span>{{ trip.days }} day{{ trip.days|pluralize }}</span> <span>{% with shown=units|default:trip.prefs.units %}{{ trip.distance_m|distance:shown }}{% endwith %}</span></p>
+      </a></li>
+      {% endfor %}
+      <li class="new"><a href="{% url 'planner' %}"><svg aria-hidden="true"><use href="#i-plus"/></svg>Plan another trip</a></li>
+    </ul>
+  </div>
   {% endif %}
 </main>
 {% endblock %}

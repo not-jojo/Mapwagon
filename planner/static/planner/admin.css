@@ -1,12 +1,12 @@
 :root, html[data-theme="light"], html[data-theme="dark"], html[data-theme="auto"] {
-  --primary: #00694e; --secondary: #00694e; --accent: #ffc42e; --primary-fg: #fff;
-  --header-bg: #00694e; --header-color: #fff; --header-link-color: #fff; --header-branding-color: #fff;
-  --breadcrumbs-bg: #3a4043; --breadcrumbs-fg: #e8ecea; --breadcrumbs-link-fg: #fff;
-  --button-bg: #00694e; --button-hover-bg: #00523d; --default-button-bg: #00694e; --default-button-hover-bg: #00523d;
+  --primary: #17643f; --secondary: #17643f; --accent: #ffc42e; --primary-fg: #fff;
+  --header-bg: #0f3d2e; --header-color: #fff; --header-link-color: #fff; --header-branding-color: #fff;
+  --breadcrumbs-bg: #434c4e; --breadcrumbs-fg: #e8ecea; --breadcrumbs-link-fg: #fff;
+  --button-bg: #17643f; --button-hover-bg: #0f4a30; --default-button-bg: #17643f; --default-button-hover-bg: #0f4a30;
   --font-family-primary: Overpass, "Helvetica Neue", Arial, sans-serif;
 }
 @font-face { font-family: Overpass; src: url("fonts/overpass-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-.module caption, .module h2 { background: #3a4043; }
+.module caption, .module h2 { background: #434c4e; }
 .rq-stats { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0 0 28px; }
 .rq-stats dt { color: var(--body-quiet-color); }
 .rq-stats dd { margin: 0; font-size: 1.6rem; font-weight: 700; }

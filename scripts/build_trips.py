@@ -353,7 +353,7 @@ def main():
             page = quote(trip["voyage"].replace(" ", "_"))
             proof.append({"kind": "guide", "name": "Wikivoyage", "url": f"https://en.wikivoyage.org/wiki/{page}"})
         kept.append({
-            **{key: trip[key] for key in ("slug", "name", "area", "summary", "season")},
+            **{key: trip[key] for key in ("slug", "name", "area", "summary", "season", "landscape")},
             "stops": [
                 {"name": stop[0], "region": stop[1], "nights": stop[2], "lat": stop[-1][0], "lon": stop[-1][1]}
                 for stop in trip["stops"]

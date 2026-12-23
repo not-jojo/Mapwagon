@@ -553,6 +553,7 @@ class SiteTests(TestCase):
         self.assertContains(page, "&lt;b&gt;Lake&lt;/b&gt;")
         self.assertNotContains(page, "<b>Lake</b>")
         self.assertContains(self.client.get("/trips/"), "A to B")
+        self.assertContains(self.client.get("/trips/"), 'class="sketch"')
         day = next(d for d in trip.plan["days"] if any(i["kind"] == "sight" for i in d["items"]))
         sight = next(i for i in day["items"] if i["kind"] == "sight")
         change = {"action": "remove", "day": str(day["n"]), "place": str(sight["id"])}
@@ -670,8 +671,25 @@ class ClassicTripTests(TestCase):
         self.assertEqual(self.client.get("/classics/?in=<script>").status_code, 200)
 
     def test_a_trip_opens_in_the_planner(self):
-        self.assertContains(self.client.get("/?classic=cabot-trail"), "Baddeck")
-        self.assertNotContains(self.client.get("/?classic=nowhere"), "classic-trip")
+        self.assertContains(self.client.get("/plan/?classic=cabot-trail"), "Baddeck")
+        self.assertNotContains(self.client.get("/plan/?classic=nowhere"), "classic-trip")
+        self.assertRedirects(self.client.get("/?classic=cabot-trail"), "/plan/?classic=cabot-trail")  # links from before
+
+    def test_the_list_can_be_narrowed_to_a_landscape(self):
+        for trip in classics.listed():
+            with self.subTest(trip=trip["slug"]):
+                self.assertTrue(trip["landscape"])
+                self.assertLessEqual(set(trip["landscape"]), set(classics.LANDSCAPES))
+        self.assertContains(self.client.get("/classics/?land=desert"), "Mighty 5")
+        self.assertNotContains(self.client.get("/classics/?land=desert"), "Cabot Trail")
+        self.assertContains(self.client.get("/classics/?land=desert&in=canada"), "No classic trip fits")
+
+    def test_the_homepage_shows_its_favourites(self):
+        self.assertEqual(len(classics.favourites()), len(classics.FAVOURITES))
+        self.assertEqual(self.client.head("/").status_code, 200)  # uptime checks ask this way
+        page = self.client.get("/")
+        for trip in classics.favourites():
+            self.assertContains(page, f"/plan/?classic={trip['slug']}")
 
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])  # quick, for tests only

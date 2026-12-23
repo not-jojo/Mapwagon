@@ -1,12 +1,14 @@
 {% extends "planner/base.html" %}
 {% load static %}
+{% block title %}Plan a road trip | RoadQuest{% endblock %}
 {% block head %}{% include "planner/_map_head.html" %}{% endblock %}
 {% block body_class %}split planner{% endblock %}
+{% block footer %}{% endblock %}
 {% block content %}
 <section class="setup" id="setup" aria-label="Your vehicle and roads">
   <div class="switch" role="radiogroup" aria-label="Vehicle">
-    <label><input form="plan" type="radio" name="vehicle" value="gas" checked><span>Gas</span></label>
-    <label><input form="plan" type="radio" name="vehicle" value="ev"><span>Electric</span></label>
+    <label><input form="plan" type="radio" name="vehicle" value="gas" checked><span><svg aria-hidden="true"><use href="#i-fuel"/></svg>Gas</span></label>
+    <label><input form="plan" type="radio" name="vehicle" value="ev"><span><svg aria-hidden="true"><use href="#i-ev"/></svg>Electric</span></label>
   </div>
   <details class="pop">
     <summary data-summary="range"></summary>
@@ -18,7 +20,7 @@
   </details>
   <details class="pop">
     <summary data-summary="avoid"></summary>
-    <div class="pop-box chips service">
+    <div class="pop-box chips">
       <label><input form="plan" type="checkbox" name="avoid" value="highways"><span>Avoid highways</span></label>
       <label><input form="plan" type="checkbox" name="avoid" value="tolls"><span>Avoid tolls</span></label>
       <label><input form="plan" type="checkbox" name="avoid" value="ferries"><span>Avoid ferries</span></label>
@@ -26,14 +28,17 @@
   </details>
 </section>
 <main id="main" class="panel">
+  <ol class="trail" id="trail" aria-label="Progress">
+    <li aria-current="step">Stops</li><li>Routes</li><li>Your days</li>
+  </ol>
   <form id="plan" novalidate>
     {% csrf_token %}
-    <h1>Plan a road trip</h1>
-    <p class="lede">Add your stops and say what you like. You get a choice of routes, then a day-by-day plan with sights, places to sleep and fuel.</p>
+    <h1>{% if classic %}{{ classic.name }}{% else %}Plan your trip{% endif %}</h1>
+    <p class="lede">{% if classic %}The stops are filled in. Change anything you like, then find routes.{% else %}Only the stops are needed. The rest is set to what suits most trips.{% endif %}</p>
 
     <ol id="stops" class="strip stops"></ol>
     <div class="row under-stops">
-      <button type="button" id="add-stop" class="quiet">Add a stop</button>
+      <button type="button" id="add-stop" class="quiet"><svg aria-hidden="true"><use href="#i-plus"/></svg>Add a stop</button>
       <button type="button" id="clear" class="quiet" hidden>Clear route</button>
       <a id="ideas" class="quiet" href="{% url 'classics' %}">Pick a classic trip</a>
       <label class="check" id="best-order-row" hidden><input type="checkbox" id="best-order"> Put stops in the shortest order</label>
@@ -47,7 +52,7 @@
 
     <fieldset>
       <legend>What do you want to see?</legend>
-      <div class="chips sight">
+      <div class="tiles">
         {% for key, label in interests %}
         <label><input type="checkbox" name="interests" value="{{ key }}"{% if key in "nature water landmarks" %} checked{% endif %}><span><svg aria-hidden="true"><use href="#i-{{ key }}"/></svg>{{ label }}</span></label>
         {% endfor %}
@@ -57,9 +62,9 @@
     <fieldset>
       <legend>What matters most?</legend>
       <div class="segments">
-        <label><input type="radio" name="priority" value="quick"><span>Getting there</span></label>
-        <label><input type="radio" name="priority" value="balanced" checked><span>A bit of both</span></label>
-        <label><input type="radio" name="priority" value="scenic"><span>The scenery</span></label>
+        <label><input type="radio" name="priority" value="quick"><span><svg aria-hidden="true"><use href="#i-straight"/></svg>Getting there</span></label>
+        <label><input type="radio" name="priority" value="balanced" checked><span><svg aria-hidden="true"><use href="#i-bend"/></svg>A bit of both</span></label>
+        <label><input type="radio" name="priority" value="scenic"><span><svg aria-hidden="true"><use href="#i-winding"/></svg>The scenery</span></label>
       </div>
     </fieldset>
 
@@ -77,35 +82,40 @@
 
     <details>
       <summary>Sleeping <span data-summary="stay"></span></summary>
-      <div class="inside chips service">
+      <div class="inside chips">
         {% for key, label in stays %}
         <label><input type="checkbox" name="stay" value="{{ key }}" data-short="{{ label|lower }}"{% if key in "hotel motel inn" %} checked{% endif %}><span>{{ label }}</span></label>
         {% endfor %}
       </div>
     </details>
 
-    <p class="error" id="plan-error" role="alert" hidden></p>
-    <div class="action"><button type="submit" class="primary">Find routes</button></div>
+    <p class="fine">Covers Canada and the United States.</p>
+    <div class="action">
+      <p class="error" id="plan-error" role="alert" hidden></p>
+      <button type="submit" class="primary">Find routes</button>
+    </div>
   </form>
 
   <section id="results" hidden aria-labelledby="results-title">
+    <h1 id="results-title" tabindex="-1"></h1>
+    <p class="lede">Pick the road you like. It shows on the map.</p>
     <div class="row" id="results-tools">
       <button type="button" id="back" class="quiet">Change trip</button>
       <button type="button" id="clear-results" class="quiet">Clear route</button>
     </div>
-    <h1 id="results-title" tabindex="-1"></h1>
     <div id="notes"></div>
     <div id="options" class="options" role="radiogroup" aria-labelledby="results-title"></div>
-    <p class="error" id="build-error" role="alert" hidden></p>
-    <div class="action"><button type="button" id="build" class="primary">Build this trip</button></div>
+    <div class="action">
+      <p class="error" id="build-error" role="alert" hidden></p>
+      <button type="button" id="build" class="primary">Build this trip</button>
+    </div>
   </section>
-
-  <p class="fine">Covers Canada and the United States.</p>
 </main>
 {% include "planner/_fold.html" %}
 <div id="map" class="map" role="region" aria-label="Map" data-library="{% static 'planner/vendor/maplibre-gl.mjs' %}" data-worker="{% static 'planner/vendor/maplibre-gl-worker.mjs' %}"></div>
 <div id="loading" class="loading" hidden>
   <div class="loading-top">
+    <div class="scene" aria-hidden="true"><div class="far"></div><div class="hills"></div><div class="trees"></div></div>
     <h2 id="loading-title" tabindex="-1"></h2>
     <p class="percent" id="loading-percent" aria-hidden="true">0%</p>
   </div>

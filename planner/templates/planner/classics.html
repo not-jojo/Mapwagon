@@ -2,29 +2,52 @@
 {% load roadquest %}
 {% block title %}Classic road trips in Canada and the United States | RoadQuest{% endblock %}
 {% block content %}
-<main id="main" class="page wide">
-  <h1>Classic road trips</h1>
-  <p class="lede">{{ trips|length }} drives that people take again and again. Each one is recognised by a government or tourism board, photographed by many different travellers, and checked against the road map. Pick one, then change anything you like.</p>
-  <nav class="row filter" aria-label="Country">
-    <a class="quiet" href="{% url 'classics' %}"{% if not country %} aria-current="page"{% endif %}>All</a>
-    {% for key, label in countries %}<a class="quiet" href="?in={{ key }}"{% if country == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
-  </nav>
-  <ul class="classics">
-    {% for trip in trips %}
-    <li id="{{ trip.slug }}">
-      {% if trip.image %}<a class="photo" href="{{ trip.image|photo_page }}" target="_blank" rel="noopener" title="Photo credit on Wikimedia Commons"><img src="{{ trip.image|photo:500 }}" alt="{{ trip.name }}" {% if forloop.counter > 3 %}loading="lazy" {% endif %}width="300" height="200" referrerpolicy="no-referrer"></a>{% endif %}
-      <div>
-        <h2>{{ trip.name }}</h2>
-        <p class="meta">{{ trip.area }}. {{ trip.distance_m|distance:units }}, {{ trip.duration_s|hours }} of driving.</p>
-        <p>{{ trip.summary }}</p>
-        <p class="towns">{{ trip.towns|join:", " }}</p>
-        <p><strong>When:</strong> {{ trip.season }}</p>
-        <p class="meta">Vouched for by {% for proof in trip.proof %}<a href="{{ proof.url }}" target="_blank" rel="noopener">{{ proof.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}. <a href="{{ trip.wiki|wiki_page }}" target="_blank" rel="noopener">Wikipedia on {{ trip.wiki }}</a>: {{ trip.readers|rounded }} readers a year. <a href="{{ trip.commons|commons_page }}" target="_blank" rel="noopener">Wikimedia Commons</a>: photos from {{ trip.photographers }} people.</p>
-        <p><a class="primary" href="{% url 'planner' %}?classic={{ trip.slug }}" aria-label="Plan {{ trip.name }}">Plan this trip</a></p>
-      </div>
-    </li>
-    {% endfor %}
-  </ul>
-  <p class="fine">Links and numbers last checked {{ checked }}. Roads close for snow, slides and repairs, so check with the park or the highway service before you go.</p>
+<main id="main">
+  <header class="page-head">
+    {% include "planner/_scene.html" %}
+    <div class="wrap">
+      <h1>Classic road trips</h1>
+      <p class="lede">Drives that people take again and again. Pick one, then change anything you like.</p>
+    </div>
+  </header>
+  <div class="wrap page">
+    <div class="filters">
+      <nav class="row filter" aria-label="Scenery">
+        <a class="quiet" href="?in={{ country }}"{% if not landscape %} aria-current="page"{% endif %}>All scenery</a>
+        {% for key, label in landscapes %}<a class="quiet" href="?land={{ key }}&amp;in={{ country }}"{% if landscape == key %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="#i-{{ key }}"/></svg>{{ label }}</a>{% endfor %}
+      </nav>
+      <nav class="row filter" aria-label="Country">
+        <a class="quiet" href="?land={{ landscape }}"{% if not country %} aria-current="page"{% endif %}>Both countries</a>
+        {% for key, label in countries %}<a class="quiet" href="?land={{ landscape }}&amp;in={{ key }}"{% if country == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+      </nav>
+    </div>
+    <p class="count">{{ trips|length }} trip{{ trips|length|pluralize }}</p>
+    <ul class="classics">
+      {% for trip in trips %}
+      <li id="{{ trip.slug }}">
+        <div class="cover">
+          {% if trip.image %}<a href="{% url 'planner' %}?classic={{ trip.slug }}" tabindex="-1" aria-hidden="true"><img src="{{ trip.image|photo:500 }}" alt="" {% if forloop.counter > 3 %}loading="lazy" {% endif %}width="500" height="333" referrerpolicy="no-referrer"></a>
+          <a class="credit" href="{{ trip.image|photo_page }}" target="_blank" rel="noopener" aria-label="Photo credit for {{ trip.name }}">Photo</a>{% endif %}
+        </div>
+        <div class="about">
+          <h2>{{ trip.name }}</h2>
+          <p class="meta">{{ trip.area }}</p>
+          <p class="facts"><span>{{ trip.distance_m|distance:units }}</span> <span>{{ trip.duration_s|hours }} of driving</span> <span>{{ trip.nights }} night{{ trip.nights|pluralize }}</span></p>
+          <p>{{ trip.summary }}</p>
+          <p class="when"><strong>When to go</strong> {{ trip.season }}</p>
+          <details>
+            <summary>Stops and sources</summary>
+            <p class="towns">{{ trip.towns|join:", " }}</p>
+            <p class="meta">Vouched for by {% for proof in trip.proof %}<a href="{{ proof.url }}" target="_blank" rel="noopener">{{ proof.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}. <a href="{{ trip.wiki|wiki_page }}" target="_blank" rel="noopener">Wikipedia on {{ trip.wiki }}</a>: {{ trip.readers|rounded }} readers a year. <a href="{{ trip.commons|commons_page }}" target="_blank" rel="noopener">Wikimedia Commons</a>: photos from {{ trip.photographers }} people.</p>
+          </details>
+          <p class="do"><a class="primary" href="{% url 'planner' %}?classic={{ trip.slug }}" aria-label="Plan {{ trip.name }}">Plan this trip</a></p>
+        </div>
+      </li>
+      {% empty %}
+      <li class="none"><p>No classic trip fits both filters yet. <a href="{% url 'classics' %}">Show all of them</a></p></li>
+      {% endfor %}
+    </ul>
+    <p class="fine">Each trip is recognised by a government or tourism board, photographed by many different travellers and checked against the road map. Links and numbers last checked {{ checked }}. Roads close for snow, slides and repairs, so check with the park or the highway service before you go.</p>
+  </div>
 </main>
 {% endblock %}

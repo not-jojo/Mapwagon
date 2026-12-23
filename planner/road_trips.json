@@ -7,6 +7,9 @@
    "area": "Alberta",
    "summary": "Glaciers, turquoise lakes and waterfalls between Banff and Jasper.",
    "season": "Services along the parkway open June to September. Snow tires are required from November to March.",
+   "landscape": [
+    "mountains"
+   ],
    "stops": [
     {
      "name": "Calgary",
@@ -64,6 +67,10 @@
    "area": "Nova Scotia",
    "summary": "A loop around Cape Breton's highlands, with the sea below for most of the way.",
    "season": "Most places to stay and eat are open May to October. Leaves turn in early October.",
+   "landscape": [
+    "mountains",
+    "coast"
+   ],
    "stops": [
     {
      "name": "Halifax",
@@ -128,6 +135,9 @@
    "area": "Quebec",
    "summary": "Route 132 around the Gaspé Peninsula: lighthouses, Forillon's cliffs and Percé Rock.",
    "season": "June to early October, when most of the coast is open.",
+   "landscape": [
+    "coast"
+   ],
    "stops": [
     {
      "name": "Quebec City",
@@ -215,6 +225,9 @@
    "area": "Quebec",
    "summary": "Route 138 along the north shore of the St. Lawrence, where whales feed close to land.",
    "season": "Whales are around from June to October.",
+   "landscape": [
+    "coast"
+   ],
    "stops": [
     {
      "name": "Quebec City",
@@ -286,6 +299,9 @@
    "area": "Newfoundland",
    "summary": "From the fjords of Gros Morne to the Norse settlement at L'Anse aux Meadows.",
    "season": "June to early October. Icebergs are most likely in June.",
+   "landscape": [
+    "coast"
+   ],
    "stops": [
     {
      "name": "Deer Lake",
@@ -338,6 +354,10 @@
    "area": "New Brunswick",
    "summary": "The highest tides in the world, from Hopewell Rocks to the sea caves of St. Martins.",
    "season": "Late May to early October.",
+   "landscape": [
+    "coast",
+    "forest"
+   ],
    "stops": [
     {
      "name": "Moncton",
@@ -404,6 +424,9 @@
    "area": "Prince Edward Island",
    "summary": "Red cliffs, dunes and Green Gables, a short drive apart.",
    "season": "June to September.",
+   "landscape": [
+    "coast"
+   ],
    "stops": [
     {
      "name": "Charlottetown",
@@ -463,6 +486,9 @@
    "area": "Nova Scotia",
    "summary": "Peggy's Cove, Lunenburg's painted waterfront and small harbours down to Yarmouth. Highway 103 links them; Route 3 is the slow road by the water.",
    "season": "May to October.",
+   "landscape": [
+    "coast"
+   ],
    "stops": [
     {
      "name": "Halifax",
@@ -529,6 +555,10 @@
    "area": "British Columbia",
    "summary": "From Howe Sound to Whistler, then the dry canyon country around Lillooet and back down the Fraser.",
    "season": "May to October. Winter tires are required from October to March.",
+   "landscape": [
+    "mountains",
+    "coast"
+   ],
    "stops": [
     {
      "name": "Vancouver",
@@ -600,6 +630,10 @@
    "area": "British Columbia",
    "summary": "A ferry to Vancouver Island, the tall trees of Cathedral Grove and the surf at Long Beach.",
    "season": "All year: summer for beaches, November to February for storms.",
+   "landscape": [
+    "coast",
+    "forest"
+   ],
    "stops": [
     {
      "name": "Vancouver",
@@ -657,6 +691,9 @@
    "area": "British Columbia and Alberta",
    "summary": "Highway 3 from the coast mountains to Okanagan vineyards, old mining towns and the Rockies.",
    "season": "May to October.",
+   "landscape": [
+    "mountains"
+   ],
    "stops": [
     {
      "name": "Vancouver",
@@ -730,6 +767,9 @@
    "area": "Yukon and Northwest Territories",
    "summary": "Gravel road across the Arctic Circle, through the Tombstone Mountains to Inuvik.",
    "season": "Mid June to early September. Two river ferries stop during freeze-up and break-up.",
+   "landscape": [
+    "north"
+   ],
    "stops": [
     {
      "name": "Whitehorse",
@@ -799,6 +839,10 @@
    "area": "British Columbia, Yukon and Alaska",
    "summary": "The wartime road north: hot springs at Liard River, Kluane's ice fields and a lot of sky.",
    "season": "May to September.",
+   "landscape": [
+    "mountains",
+    "north"
+   ],
    "stops": [
     {
      "name": "Dawson Creek",
@@ -884,6 +928,9 @@
    "area": "Alberta",
    "summary": "Ranch country along Highway 22, with the Rockies on the horizon and Waterton at the end.",
    "season": "May to October.",
+   "landscape": [
+    "mountains"
+   ],
    "stops": [
     {
      "name": "Calgary",
@@ -950,6 +997,9 @@
    "area": "Ontario",
    "summary": "Bruce Peninsula cliffs, a ferry to Manitoulin Island and the windswept pines of the north shore.",
    "season": "May to mid October, while the Tobermory ferry runs.",
+   "landscape": [
+    "forest"
+   ],
    "stops": [
     {
      "name": "Toronto",
@@ -1023,6 +1073,9 @@
    "area": "Ontario, Minnesota, Wisconsin and Michigan",
    "summary": "All the way around the largest of the Great Lakes, in two countries.",
    "season": "June to mid October. Bring a passport.",
+   "landscape": [
+    "forest"
+   ],
    "stops": [
     {
      "name": "Sault Ste. Marie",
@@ -1117,6 +1170,10 @@
    "area": "Quebec and Labrador",
    "summary": "The long way through the Big Land, paved since 2022, from the St. Lawrence to the Labrador Straits.",
    "season": "June to September. Fill up at every town.",
+   "landscape": [
+    "forest",
+    "north"
+   ],
    "stops": [
     {
      "name": "Baie-Comeau",
@@ -1195,6 +1252,11 @@
    "area": "Canada",
    "summary": "Pacific to Atlantic through the Rockies, the prairies, Lake Superior and Old Québec.",
    "season": "June to September. Allow three weeks or more.",
+   "landscape": [
+    "mountains",
+    "coast",
+    "forest"
+   ],
    "stops": [
     {
      "name": "Vancouver",
@@ -1308,6 +1370,9 @@
    "area": "California",
    "summary": "San Francisco to Los Angeles on Highway 1, past Bixby Bridge and the cliffs of Big Sur.",
    "season": "April to October. Slides sometimes close the road in Big Sur, so check before you go.",
+   "landscape": [
+    "coast"
+   ],
    "stops": [
     {
      "name": "San Francisco",
@@ -1407,6 +1472,9 @@
    "area": "Oregon",
    "summary": "Sea stacks, dunes and lighthouses along US 101, with public beach the whole way.",
    "season": "June to September is the driest.",
+   "landscape": [
+    "coast"
+   ],
    "stops": [
     {
      "name": "Astoria",
@@ -1485,6 +1553,10 @@
    "area": "Oregon",
    "summary": "Waterfalls beside a highway from 1916, then orchards and Oregon's highest mountain.",
    "season": "April to October. Waterfalls are fullest in spring.",
+   "landscape": [
+    "mountains",
+    "forest"
+   ],
    "stops": [
     {
      "name": "Portland",
@@ -1551,6 +1623,10 @@
    "area": "Oregon and California",
    "summary": "Volcano to volcano: Crater Lake, Mount Shasta and the steaming ground of Lassen.",
    "season": "July to October, once the snow is off the high roads.",
+   "landscape": [
+    "mountains",
+    "forest"
+   ],
    "stops": [
     {
      "name": "Bend",
@@ -1631,6 +1707,9 @@
    "area": "Montana",
    "summary": "Across the Continental Divide at Logan Pass, carved into the cliffs of Glacier National Park.",
    "season": "The whole road is usually open from late June or early July to mid October.",
+   "landscape": [
+    "mountains"
+   ],
    "stops": [
     {
      "name": "Kalispell",
@@ -1697,6 +1776,9 @@
    "area": "Montana and Wyoming",
    "summary": "A pass at nearly 11,000 feet, then geysers, bison and the Tetons.",
    "season": "The Beartooth Highway is usually open from late May to mid October.",
+   "landscape": [
+    "mountains"
+   ],
    "stops": [
     {
      "name": "Billings",
@@ -1763,6 +1845,9 @@
    "area": "Utah",
    "summary": "Zion, Bryce Canyon, Capitol Reef, Canyonlands and Arches, joined by Scenic Byway 12.",
    "season": "April, May, September and October. Summers are very hot.",
+   "landscape": [
+    "desert"
+   ],
    "stops": [
     {
      "name": "Las Vegas",
@@ -1841,6 +1926,9 @@
    "area": "Colorado",
    "summary": "A mountain loop over the Million Dollar Highway, with cliff dwellings at Mesa Verde.",
    "season": "June to early October. Aspens turn gold in late September.",
+   "landscape": [
+    "mountains"
+   ],
    "stops": [
     {
      "name": "Durango",
@@ -1907,6 +1995,9 @@
    "area": "Colorado",
    "summary": "Above the treeline in Rocky Mountain National Park, on one of the highest paved roads in the country.",
    "season": "Usually open from late May to mid October.",
+   "landscape": [
+    "mountains"
+   ],
    "stops": [
     {
      "name": "Denver",
@@ -1959,6 +2050,9 @@
    "area": "Arizona",
    "summary": "Red rock buttes, Oak Creek Canyon and the South Rim, ending at Horseshoe Bend.",
    "season": "March to May and September to November.",
+   "landscape": [
+    "desert"
+   ],
    "stops": [
     {
      "name": "Phoenix",
@@ -2025,6 +2119,9 @@
    "area": "Nevada",
    "summary": "US 50 across the Great Basin, by way of a singing sand dune and old silver towns.",
    "season": "April to October.",
+   "landscape": [
+    "desert"
+   ],
    "stops": [
     {
      "name": "Carson City",
@@ -2096,6 +2193,10 @@
    "area": "California and Nevada",
    "summary": "Mount Whitney from Lone Pine, hot springs near Mammoth and the tufa towers of Mono Lake.",
    "season": "May to October.",
+   "landscape": [
+    "mountains",
+    "desert"
+   ],
    "stops": [
     {
      "name": "Los Angeles",
@@ -2174,6 +2275,11 @@
    "area": "Alaska",
    "summary": "Along Turnagain Arm and through the Chugach Mountains to Kenai Fjords.",
    "season": "Mid May to mid September.",
+   "landscape": [
+    "mountains",
+    "coast",
+    "north"
+   ],
    "stops": [
     {
      "name": "Anchorage",
@@ -2226,6 +2332,9 @@
    "area": "Chicago to Los Angeles",
    "summary": "Neon signs, diners and ghost towns on the Mother Road, a hundred years old in 2026.",
    "season": "April to June, September and October.",
+   "landscape": [
+    "desert"
+   ],
    "stops": [
     {
      "name": "Chicago",
@@ -2339,6 +2448,9 @@
    "area": "South Dakota",
    "summary": "Badlands, bison in Custer State Park, the Needles and Mount Rushmore.",
    "season": "May to October. The Needles Highway closes in winter.",
+   "landscape": [
+    "desert"
+   ],
    "stops": [
     {
      "name": "Rapid City",
@@ -2419,6 +2531,9 @@
    "area": "Minnesota",
    "summary": "Highway 61 from Duluth to the border, by Split Rock Lighthouse and one waterfall after another.",
    "season": "June to mid October. Leaves peak from late September.",
+   "landscape": [
+    "forest"
+   ],
    "stops": [
     {
      "name": "Duluth",
@@ -2478,6 +2593,9 @@
    "area": "Tennessee, Alabama and Mississippi",
    "summary": "444 miles without a traffic light or billboard, on a path thousands of years old.",
    "season": "March to May, October and November.",
+   "landscape": [
+    "forest"
+   ],
    "stops": [
     {
      "name": "Nashville",
@@ -2570,6 +2688,10 @@
    "area": "Virginia and North Carolina",
    "summary": "Along the crest of the Appalachians from Shenandoah to the Great Smoky Mountains.",
    "season": "April to early November. Parts close for snow and for storm repairs, so check with the park first.",
+   "landscape": [
+    "mountains",
+    "forest"
+   ],
    "stops": [
     {
      "name": "Waynesboro",
@@ -2683,6 +2805,9 @@
    "area": "Florida",
    "summary": "Island to island across the Keys, over the Seven Mile Bridge to Key West.",
    "season": "December to April. Hurricane season runs from June to November.",
+   "landscape": [
+    "coast"
+   ],
    "stops": [
     {
      "name": "Miami",
@@ -2742,6 +2867,9 @@
    "area": "North Carolina",
    "summary": "Dunes, wild beaches and tall lighthouses, linked by ferries.",
    "season": "May to October. Watch the forecast during hurricane season.",
+   "landscape": [
+    "coast"
+   ],
    "stops": [
     {
      "name": "Nags Head",
@@ -2794,6 +2922,10 @@
    "area": "New Hampshire",
    "summary": "New England's best known foliage drive, through three mountain notches.",
    "season": "May to October. Leaves peak from late September to mid October.",
+   "landscape": [
+    "mountains",
+    "forest"
+   ],
    "stops": [
     {
      "name": "Concord",
@@ -2860,6 +2992,10 @@
    "area": "Maine",
    "summary": "Lobster harbours up US 1 to the pink granite of Acadia National Park.",
    "season": "June to mid October.",
+   "landscape": [
+    "coast",
+    "forest"
+   ],
    "stops": [
     {
      "name": "Portland",

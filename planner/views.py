@@ -8,7 +8,8 @@ from django.db import transaction
 from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
-from django.views.decorators.http import require_GET, require_POST
+from django.urls import reverse
+from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from .forms import PrefsForm, clean_stops
 from .models import Place, Trip
@@ -23,6 +24,20 @@ UNITS_COOKIE = "rq_units"  # set by the switch at the top of every page
 STREAM = "application/x-ndjson"
 
 
+@require_safe
+def home(request):
+    if request.GET.get("classic"):  # where these links went before the planner had its own page
+        return redirect(f"{reverse('planner')}?{urlencode({'classic': request.GET['classic']})}")
+    context = {
+        "favourites": classics.favourites(),
+        "count": len(classics.listed()),
+        "landscapes": classics.LANDSCAPES.items(),
+        "units": _units(request),
+    }
+    return render(request, "planner/home.html", context)
+
+
+@require_safe
 def planner(request):
     classic = classics.find(request.GET.get("classic"))
     context = {
@@ -36,11 +51,15 @@ def planner(request):
 
 @require_GET
 def classic_trips(request):
-    country = request.GET.get("in", "")
+    country, landscape = request.GET.get("in", ""), request.GET.get("land", "")
+    country = country if country in classics.COUNTRIES else ""
+    landscape = landscape if landscape in classics.LANDSCAPES else ""
     context = {
-        "trips": classics.listed(country),
-        "country": country if country in classics.COUNTRIES else "",
+        "trips": classics.listed(country, landscape),
+        "country": country,
         "countries": classics.COUNTRIES.items(),
+        "landscape": landscape,
+        "landscapes": classics.LANDSCAPES.items(),
         "checked": classics.checked(),
         "units": _units(request),
     }

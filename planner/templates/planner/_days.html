@@ -3,10 +3,10 @@
 {% for day in days %}
 <section class="day" id="day-{{ day.n }}" data-day="{{ day.n }}">
   <header>
-    <h2>Day {{ day.n }}{% if day.kind == "stay" %}, in {{ day.from }}{% else %}, {{ day.from }} to {{ day.to }}{% endif %}</h2>
+    <h2><span class="number">Day {{ day.n }}</span> {% if day.kind == "stay" %}In {{ day.from }}{% else %}{{ day.from }} to {{ day.to }}{% endif %}</h2>
     <p>{{ day.date|day_date }}{% if day.kind == "drive" %}. {{ day.distance_m|distance:units }}, {{ day.drive_s|duration }} driving.{% endif %}</p>
-    {% if day.kind == "drive" or day.maps_urls %}<p class="row">{% if day.kind == "drive" %}<button type="button" class="link" data-show="{{ day.n }}">Show on map</button>{% endif %}
-      {% for url in day.maps_urls %}<a href="{{ url }}" target="_blank" rel="noopener">{% if forloop.first %}Whole day in Google Maps{% if not forloop.last %}, part 1{% endif %}{% else %}Part {{ forloop.counter }}{% endif %}</a>{% endfor %}</p>{% endif %}
+    {% if day.kind == "drive" or day.maps_urls %}<p class="row">{% if day.kind == "drive" %}<button type="button" class="quiet" data-show="{{ day.n }}"><svg aria-hidden="true"><use href="#i-map"/></svg>Show on map</button>{% endif %}
+      {% for url in day.maps_urls %}<a class="quiet" href="{{ url }}" target="_blank" rel="noopener">{% if forloop.first %}Whole day in Google Maps{% if not forloop.last %}, part 1{% endif %}{% else %}Part {{ forloop.counter }}{% endif %}</a>{% endfor %}</p>{% endif %}
   </header>
   <ol class="strip">
     {% if day.kind == "drive" %}

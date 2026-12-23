@@ -1,10 +1,12 @@
 (() => {
-  const { el, icon, decode, post, openMap } = window.RQ;
+  const { el, icon, decode, post, openMap, unfold, showMap } = window.RQ;
   const $ = (id) => document.getElementById(id);
   const days = $("days"), status = $("status");
   let data = JSON.parse($("trip-data").textContent);
   const mapReady = openMap($("map"));
   const line = decode(data.line);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let pins = new Map();
 
   async function draw(move) {
     const map = await mapReady;
@@ -12,29 +14,71 @@
     map.road(line);
     map.clear();
     data.stops.forEach((stop, i) => map.pin(i === 0 ? el("div", { class: "pin first" }) : el("div", { class: "pin town" }, String(i)), stop.lon, stop.lat, stop.name));
+    pins = new Map();
     for (const pin of data.pins) {
       const node = el("button", { type: "button", class: `pin ${pin.kind}`, onclick: () => reveal(pin.id) }, icon(pin.icon));
+      pins.set(`place-${pin.id}`, node);
       map.pin(node, pin.lon, pin.lat, `${pin.name}, day ${pin.day}`);
     }
     if (move) map.fit(line);
   }
 
+  // From the map to the plan: the place stays marked until another one is picked.
   function reveal(id) {
     const item = $(`place-${id}`);
     if (!item) return;
-    item.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    item.classList.remove("flash");
-    requestAnimationFrame(() => item.classList.add("flash"));
+    unfold();
+    days.querySelector(".picked")?.classList.remove("picked");
+    item.classList.add("picked");
+    item.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
   }
+
+  // From the plan to the map: pointing at a place lights up its pin.
+  function light(event) {
+    const id = event.target.closest?.("li[id]")?.id;
+    for (const [key, pin] of pins) pin.classList.toggle("on", key === id);
+  }
+  days.addEventListener("mouseover", light);
+  days.addEventListener("focusin", light);
+  days.addEventListener("mouseleave", light);
+
+  async function zoomTo(number) {
+    const map = await mapReady;
+    const day = data.days.find((entry) => entry.n === Number(number));
+    // A day without a drive has no line of its own, so show what there is to see.
+    const spots = day ? day.line.map(([lat, lon]) => [lon, lat]) : data.pins.filter((pin) => pin.day === Number(number)).map((pin) => [pin.lon, pin.lat]);
+    map?.fit(spots);
+  }
+
+  // The tabs follow the day at the top of the panel.
+  const tabs = $("day-tabs"), seen = new Set();
+  const watcher = tabs && new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) seen[isIntersecting ? "add" : "delete"](Number(target.dataset.day));
+    if (!seen.size) return;
+    const now = String(Math.min(...seen));
+    for (const tab of tabs.children) {
+      if (tab.dataset.tab !== now) tab.removeAttribute("aria-current");
+      else if (!tab.hasAttribute("aria-current")) {
+        tab.setAttribute("aria-current", "true");
+        tabs.scrollLeft = tab.offsetLeft - tabs.clientWidth / 2 + tab.offsetWidth / 2;
+      }
+    }
+  }, { rootMargin: "-150px 0px -50% 0px" });
+  function watch() {
+    if (!watcher) return;
+    watcher.disconnect();
+    seen.clear();
+    days.querySelectorAll(".day").forEach((day) => watcher.observe(day));
+  }
+  tabs?.addEventListener("click", (event) => { if (event.target.dataset.tab) zoomTo(event.target.dataset.tab); });
+  watch();
 
   const DONE = { remove: "Removed", add: "Added", stay: "Place to stay changed" };
   days.addEventListener("click", async (event) => {
     const show = event.target.closest("[data-show]");
     if (show) {
-      const map = await mapReady;
-      const day = data.days.find((entry) => entry.n === Number(show.dataset.show));
-      if (map && day) map.fit(day.line.map(([lat, lon]) => [lon, lat]));
-      return;
+      showMap();
+      return zoomTo(show.dataset.show);
     }
     const button = event.target.closest("[data-action]");
     if (!button) return;
@@ -46,6 +90,7 @@
       days.innerHTML = reply.html; // rendered and escaped by our own server
       days.querySelectorAll("details").forEach((entry) => { entry.open = open.has(entry.dataset.keep); });
       data = reply.data;
+      watch();
       status.textContent = `${DONE[action]}. Times for day ${day} are updated.`;
       draw(false);
       const target = action === "remove" ? $(`day-${day}`).querySelector("h2") : $(`place-${place}`);

@@ -1,5 +1,5 @@
 (() => {
-  const { el, icon, decode, post, openMap, units, unitsKnown, setUnits, unfold } = window.RQ;
+  const { el, icon, decode, post, openMap, suggest, units, unitsKnown, setUnits, unfold } = window.RQ;
   const $ = (id) => document.getElementById(id);
   const form = $("plan"), list = $("stops"), results = $("results"), setup = $("setup");
   const KEY = "roadquest-plan";
@@ -7,7 +7,6 @@
   const mapReady = openMap($("map"));
   let stops = [{ name: "" }, { name: "", nights: 0 }];
   let found = null;
-  let serial = 0;
 
   // --- Stops ---------------------------------------------------------------
 
@@ -30,10 +29,23 @@
   function stopRow(stop, index) {
     const last = index === stops.length - 1;
     const label = index === 0 ? "Starting from" : last ? "Destination" : `Stop ${index}`;
-    const input = el("input", { type: "text", "aria-label": label, placeholder: label, autocomplete: "off", spellcheck: "false", maxlength: 80, role: "combobox", "aria-expanded": "false", "aria-autocomplete": "list" });
+    const input = el("input", { type: "text", "aria-label": label, placeholder: label, autocomplete: "off", spellcheck: "false", maxlength: 80 });
     input.value = stop.region && stop.name !== stop.region ? `${stop.name}, ${stop.region}` : stop.name;
     const name = el("div", { class: "name" }, input);
-    suggest(input, name, stop, index);
+    suggest(input, name, {
+      typed: (text) => {
+        stop.name = text;
+        delete stop.lat; delete stop.lon; delete stop.region;
+        showTools();
+        save();
+      },
+      picked: (place) => {
+        Object.assign(stop, { name: place.name, region: place.region, lat: place.lat, lon: place.lon });
+        const next = stops.findIndex((other, i) => i > index && !other.name);
+        drawStops(next === -1 ? undefined : next);
+        save();
+      },
+    });
     const row = el("div", { class: "stop-row" }, name);
     if (index > 0) {
       const nights = el("select", { "aria-label": `Nights in ${stop.name || label.toLowerCase()}` });
@@ -45,57 +57,6 @@
     if (index > 1) row.append(el("button", { type: "button", class: "icon", "aria-label": `Move ${stop.name || label.toLowerCase()} earlier`, title: "Move earlier", onclick: () => { [stops[index - 1], stops[index]] = [stops[index], stops[index - 1]]; drawStops(index - 1); save(); } }, icon("up")));
     if (stops.length > 2) row.append(el("button", { type: "button", class: "icon", "aria-label": `Remove ${stop.name || label.toLowerCase()}`, title: "Remove", onclick: () => { stops.splice(index, 1); stops[0].nights = 0; drawStops(Math.max(0, index - 1)); save(); } }, icon("close")));
     return el("li", {}, index === 0 ? el("span", { class: "dot" }) : el("span", { class: "sign", "aria-hidden": "true" }, String(index)), row);
-  }
-
-  function suggest(input, box, stop, index) {
-    const id = `suggest-${++serial}`;
-    let menu = null, places = [], active = -1, timer = 0, asked = 0;
-    const close = () => { menu?.remove(); menu = null; active = -1; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
-    const mark = (to) => {
-      active = (to + places.length) % places.length;
-      [...menu.children].forEach((item, i) => item.setAttribute("aria-selected", i === active));
-      input.setAttribute("aria-activedescendant", `${id}-${active}`);
-    };
-    const choose = (place) => {
-      Object.assign(stop, { name: place.name, region: place.region, lat: place.lat, lon: place.lon });
-      close();
-      const next = stops.findIndex((other, i) => i > index && !other.name);
-      drawStops(next === -1 ? undefined : next);
-      save();
-    };
-    input.addEventListener("input", () => {
-      stop.name = input.value.trim();
-      delete stop.lat; delete stop.lon; delete stop.region;
-      input.removeAttribute("aria-invalid");
-      showTools();
-      clearTimeout(timer);
-      save();
-      if (stop.name.length < 2) return close();
-      timer = setTimeout(async () => {
-        const turn = ++asked;
-        try {
-          const reply = await fetch(`/api/places/?q=${encodeURIComponent(stop.name.toLowerCase())}`);
-          const data = await reply.json();
-          if (turn !== asked || document.activeElement !== input) return;
-          places = data.places || [];
-        } catch { places = []; }
-        close();
-        if (!places.length) return;
-        menu = el("ul", { class: "suggest", role: "listbox", id, "aria-label": "Suggestions" }, ...places.map((place, i) =>
-          el("li", { role: "option", id: `${id}-${i}`, "aria-selected": "false", onmousedown: (event) => { event.preventDefault(); choose(place); } }, place.name, el("small", {}, place.detail))));
-        input.setAttribute("aria-controls", id);
-        input.setAttribute("aria-expanded", "true");
-        box.append(menu);
-      }, 220);
-    });
-    input.addEventListener("keydown", (event) => {
-      if (!menu) return;
-      if (event.key === "ArrowDown") { event.preventDefault(); mark(active + 1); }
-      else if (event.key === "ArrowUp") { event.preventDefault(); mark(active === -1 ? places.length - 1 : active - 1); }
-      else if (event.key === "Enter") { event.preventDefault(); choose(places[Math.max(0, active)]); }
-      else if (event.key === "Escape") close();
-    });
-    input.addEventListener("blur", () => { asked++; clearTimeout(timer); close(); });
   }
 
   $("add-stop").addEventListener("click", () => { stops.splice(stops.length - 1, 0, { name: "", nights: 0 }); drawStops(stops.length - 2); save(); });
@@ -155,6 +116,19 @@
     try { localStorage.setItem(KEY, JSON.stringify({ stops, prefs: prefs() })); } catch { /* private window */ }
   }
 
+  // The homepage sends two names, with the exact spot when one was picked from the suggestions.
+  function fromHome() {
+    const query = new URLSearchParams(location.search);
+    const read = (key) => {
+      const stop = { name: (query.get(key) || "").trim().slice(0, 80) };
+      const [region, lat, lon] = (query.get(`${key}_at`) || "").split("|");
+      if (stop.name && lat && lon && Number.isFinite(Number(lat)) && Number.isFinite(Number(lon))) Object.assign(stop, { region, lat: Number(lat), lon: Number(lon) });
+      return stop;
+    };
+    const from = read("from"), to = read("to");
+    return from.name || to.name ? [from, { ...to, nights: 0 }] : null;
+  }
+
   const iso = (date) => new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   function restore() {
     const today = new Date();
@@ -172,9 +146,10 @@
       }
     } catch { /* nothing saved */ }
     if (!unitsKnown()) setUnits(choice);
-    const classic = $("classic-trip");
-    if (classic) {
-      stops = JSON.parse(classic.textContent).stops;
+    const classic = $("classic-trip"), asked = fromHome();
+    if (classic) stops = JSON.parse(classic.textContent).stops;
+    else if (asked) stops = asked;
+    if (classic || asked) {
       history.replaceState(null, "", location.pathname); // reloading keeps later changes
       save();
     }
@@ -190,15 +165,15 @@
     if (box) { box.open = false; box.querySelector("summary").focus(); }
   });
 
-  // --- Loading page: the car's place on the road is the percentage ----------
+  // --- Loading page: the wagon's place on the road is the percentage --------
 
   const loading = (() => {
     const page = $("loading"), road = $("loading-road"), behind = [...document.querySelectorAll(".top, #setup, #main, #fold, #map")];
-    let frame = 0, at = 0, real = 0, heard = 0, began = 0, expected = 1, finished = null;
+    let frame = 0, at = 0, real = 0, heard = 0, began = 0, before = 0, expected = 1, finished = null;
     function place(value) {
       at = value;
       const percent = Math.floor(at * 100);
-      road.style.setProperty("--at", at.toFixed(4));
+      page.style.setProperty("--at", at.toFixed(4));
       road.setAttribute("aria-valuenow", percent);
       $("loading-percent").textContent = `${percent}%`;
     }
@@ -209,14 +184,16 @@
         const since = (now - (heard || began)) / 1000;
         goal = heard ? real + Math.min(0.06, 0.98 - real) * (1 - Math.exp(-since / 4)) : 0.92 * (1 - Math.exp(-since / expected));
       }
-      place(Math.max(at, Math.min(1, at + Math.max((goal - at) * 0.08, finished ? 0.012 : 0))));
+      const passed = Math.min(0.1, (now - before) / 1000);
+      before = now;
+      place(Math.max(at, Math.min(1, at + Math.max((goal - at) * (1 - Math.exp(-passed * 5)), finished ? passed * 1.6 : 0))));
       if (finished && at >= 1) return finished();
       frame = requestAnimationFrame(step);
     }
     return {
       start(title, note, seconds, cancel) {
         cancelAnimationFrame(frame);
-        real = heard = 0; finished = null; expected = seconds; began = performance.now();
+        real = heard = 0; finished = null; expected = seconds; began = before = performance.now();
         $("loading-title").textContent = title;
         $("loading-note").textContent = note;
         $("loading-cancel").hidden = !cancel;
@@ -228,8 +205,12 @@
         frame = requestAnimationFrame(step);
       },
       progress(share) { real = Math.max(real, share * 0.98); heard = performance.now(); },
-      // Drive the last stretch, then carry on.
-      arrive: () => new Promise((done) => { finished = done; }),
+      // Drive the last stretch, then carry on. Browsers stop drawing in a hidden tab, so never wait for the car there.
+      arrive: () => new Promise((done) => {
+        finished = done;
+        if (document.hidden) done();
+        else document.addEventListener("visibilitychange", done, { once: true });
+      }),
       stop() { cancelAnimationFrame(frame); page.hidden = true; for (const part of behind) part.inert = false; },
     };
   })();
@@ -239,7 +220,7 @@
   function fail(id, message) {
     $(id).textContent = message;
     $(id).hidden = !message;
-    if (message) { unfold(); $(id).scrollIntoView({ block: "nearest" }); }
+    if (message) unfold(); // the message sits beside the button, always in view
   }
 
   form.addEventListener("submit", async (event) => {
@@ -275,6 +256,17 @@
     return 111.2 * Math.hypot(a.lat - b.lat, (a.lon - b.lon) * mid);
   }
 
+  // The markers at the top of the panel.
+  function reach(step) {
+    [...$("trail").children].forEach((item, i) => {
+      item.classList.toggle("done", i < step);
+      if (i === step) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    $("main").scrollTo({ top: 0, behavior: "instant" });
+    scrollTo({ top: 0, behavior: "instant" });
+  }
+
   function showResults() {
     const names = found.stops.map((stop) => stop.name);
     $("results-title").textContent = `${names[0]} to ${names.at(-1)}`;
@@ -283,8 +275,9 @@
     form.hidden = setup.hidden = true;
     results.hidden = false;
     unfold();
+    reach(1);
     fail("build-error", "");
-    $("results-title").focus();
+    $("results-title").focus({ preventScroll: true });
     drawRoutes(found.options[0].key, true);
   }
 
@@ -312,6 +305,7 @@
     results.hidden = true;
     form.hidden = setup.hidden = false;
     unfold();
+    reach(0);
   }
 
   const duration = (seconds) => {

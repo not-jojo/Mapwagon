@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}RoadQuest: road trip planner{% endblock %}</title>
   <meta name="description" content="Plan a road trip with several stops. RoadQuest suggests routes and finds sights, places to sleep and fuel along the way.">
-  <meta name="theme-color" content="#00694e">
+  <meta name="theme-color" content="{% block theme %}#0f3d2e{% endblock %}">
   {% block meta %}{% endblock %}
   <link rel="icon" href="{% static 'planner/favicon.svg' %}" type="image/svg+xml">
+  <link rel="preload" href="{% static 'planner/fonts/national-park-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'planner/fonts/overpass-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'planner/style.css' %}">
   {% block head %}{% endblock %}
@@ -15,19 +16,34 @@
 <body class="{% block body_class %}{% endblock %}">
   {% include "planner/_icons.html" %}
   <a class="skip" href="#main">Skip to content</a>
+  {% with here=request.resolver_match.url_name %}
   <header class="top">
-    <a class="brand" href="{% url 'planner' %}"><svg aria-hidden="true"><use href="#i-road"/></svg>RoadQuest</a>
+    <a class="brand" href="{% url 'home' %}"><svg aria-hidden="true"><use href="#i-mark"/></svg>RoadQuest</a>
+    <nav aria-label="Main">
+      <a href="{% url 'planner' %}"{% if here == "planner" %} aria-current="page"{% endif %}>Plan</a>
+      <a href="{% url 'classics' %}"{% if here == "classics" %} aria-current="page"{% endif %}>Classic trips</a>
+      <a href="{% url 'trips' %}"{% if here == "trips" %} aria-current="page"{% endif %}>My trips</a>
+    </nav>
     <div class="switch" id="units" role="radiogroup" aria-label="Distances in">
       <label title="Kilometres"><input type="radio" name="units" value="km" aria-label="Kilometres"{% if units != "mi" %} checked{% endif %}><span>km</span></label>
       <label title="Miles"><input type="radio" name="units" value="mi" aria-label="Miles"{% if units == "mi" %} checked{% endif %}><span>miles</span></label>
     </div>
-    <nav aria-label="Main">
-      <a href="{% url 'planner' %}">Plan</a>
-      <a href="{% url 'classics' %}">Classic trips</a>
-      <a href="{% url 'trips' %}">My trips</a>
-    </nav>
   </header>
+  {% endwith %}
   {% block content %}{% endblock %}
+  {% block footer %}
+  <footer class="foot">
+    <div class="wrap">
+      <p class="brand"><svg aria-hidden="true"><use href="#i-mark"/></svg>RoadQuest</p>
+      <nav aria-label="Footer">
+        <a href="{% url 'planner' %}">Plan a trip</a>
+        <a href="{% url 'classics' %}">Classic trips</a>
+        <a href="{% url 'trips' %}">My trips</a>
+      </nav>
+      <p class="credits">Covers Canada and the United States. Places from Overture Maps, Wikidata and the US Department of Energy, photos from Wikimedia Commons, roads from OpenStreetMap.</p>
+    </div>
+  </footer>
+  {% endblock %}
   <script defer src="{% static 'planner/common.js' %}"></script>
   {% block scripts %}{% endblock %}
 </body>

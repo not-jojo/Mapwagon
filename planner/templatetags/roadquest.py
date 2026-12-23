@@ -1,9 +1,10 @@
 import datetime
+import math
 from urllib.parse import quote
 
 from django import template
 from django.db.models import Count
-from django.utils.html import conditional_escape, format_html
+from django.utils.html import conditional_escape, format_html, format_html_join
 from django.utils.safestring import mark_safe
 from django.utils.timezone import now
 
@@ -92,6 +93,29 @@ def wiki_page(name):
 @register.filter
 def commons_page(name):
     return f"https://commons.wikimedia.org/wiki/Category:{quote(name.replace(' ', '_'))}"
+
+
+@register.simple_tag
+def sketch(stops):
+    """A small drawing of a trip: a road that bends gently from stop to stop, in the right shape."""
+    spots = [(stop["lon"], stop["lat"]) for stop in stops if "lat" in stop]
+    if len(spots) < 2:
+        return ""
+    squeeze = math.cos(math.radians(sum(lat for _, lat in spots) / len(spots)))
+    xs, ys = [lon * squeeze for lon, _ in spots], [-lat for _, lat in spots]
+    width, height, edge = 320, 150, 30
+    scale = min((width - 2 * edge) / (max(xs) - min(xs) or 1e-6), (height - 2 * edge) / (max(ys) - min(ys) or 1e-6))
+    left, top = (width - (min(xs) + max(xs)) * scale) / 2, (height - (min(ys) + max(ys)) * scale) / 2
+    points = [(left + x * scale, top + y * scale) for x, y in zip(xs, ys)]
+    path = f"M{points[0][0]:.0f} {points[0][1]:.0f}"
+    for i, ((x1, y1), (x2, y2)) in enumerate(zip(points, points[1:])):
+        bend = 0.16 if i % 2 else -0.16
+        path += f"Q{(x1 + x2) / 2 + (y2 - y1) * bend:.0f} {(y1 + y2) / 2 - (x2 - x1) * bend:.0f} {x2:.0f} {y2:.0f}"
+    dots = format_html_join("", '<circle cx="{}" cy="{}" r="6"/>', ((round(x), round(y)) for x, y in points))
+    return format_html(
+        '<svg class="sketch" viewBox="0 0 {} {}" aria-hidden="true"><path class="tar" d="{}"/><path class="line" d="{}"/>{}</svg>',
+        width, height, path, path, dots,
+    )  # fmt: skip
 
 
 @register.simple_tag

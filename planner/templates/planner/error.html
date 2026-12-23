@@ -1,9 +1,14 @@
 {% extends "planner/base.html" %}
 {% block title %}{{ title }} | RoadQuest{% endblock %}
 {% block content %}
-<main id="main" class="page">
-  <h1>{{ title }}</h1>
-  <p class="lede">{{ body }}</p>
-  <p><a class="primary" href="{% url 'planner' %}">Plan a road trip</a></p>
+<main id="main">
+  <header class="page-head tall">
+    {% include "planner/_scene.html" %}
+    <div class="wrap">
+      <h1>{{ title }}</h1>
+      <p class="lede">{{ body }}</p>
+      <p class="row"><a class="primary" href="{% url 'planner' %}">Plan a road trip</a></p>
+    </div>
+  </header>
 </main>
 {% endblock %}

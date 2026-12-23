@@ -1,0 +1,76 @@
+{% extends "planner/base.html" %}
+{% load static roadquest %}
+{% block theme %}#74c3d3{% endblock %}
+{% block body_class %}home{% endblock %}
+{% block content %}
+<main id="main">
+  <section class="hero">
+    {% include "planner/_scene.html" with car=True %}
+    <div class="wrap">
+      <h1>Where do you want to drive?</h1>
+      <p class="lede">Name a start and a finish. RoadQuest compares the roads, then plans each day with sights, places to sleep and fuel.</p>
+      <form id="start" class="go" action="{% url 'planner' %}" method="get">
+        <div class="slot name"><label for="from">From</label><input type="text" id="from" name="from" placeholder="City or town" maxlength="80" autocomplete="off" spellcheck="false" required></div>
+        <div class="slot name"><label for="to">To</label><input type="text" id="to" name="to" placeholder="City or town" maxlength="80" autocomplete="off" spellcheck="false" required></div>
+        <input type="hidden" name="from_at"><input type="hidden" name="to_at">
+        <button class="primary">Plan my trip</button>
+        <p class="aside"><a href="{% url 'classics' %}">Not sure yet? Browse {{ count }} classic trips</a> <a id="carry-on" href="{% url 'planner' %}" hidden></a></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="band-head">
+        <h2>Drives people take again and again</h2>
+        <a href="{% url 'classics' %}">See all {{ count }} classic trips</a>
+      </div>
+      <ul class="postcards">
+        {% for trip in favourites %}
+        <li>
+          <a class="card" href="{% url 'planner' %}?classic={{ trip.slug }}">
+            {% if trip.image %}<img src="{% if forloop.first %}{{ trip.image|photo:960 }}{% else %}{{ trip.image|photo:500 }}{% endif %}" alt="" loading="lazy" width="600" height="400" referrerpolicy="no-referrer">{% endif %}
+            <span class="over"><strong>{{ trip.name }}</strong> <span>{{ trip.area }}. {{ trip.distance_m|distance:units }}, {{ trip.nights }} nights</span></span>
+          </a>
+          {% if trip.image %}<a class="credit" href="{{ trip.image|photo_page }}" target="_blank" rel="noopener" aria-label="Photo credit for {{ trip.name }}">Photo</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <h3 class="by-scenery">Or start from the scenery you like</h3>
+      <ul class="sceneries">
+        {% for key, label in landscapes %}<li><a class="{{ key }}" href="{% url 'classics' %}?land={{ key }}"><svg aria-hidden="true"><use href="#i-{{ key }}"/></svg>{{ label }}</a></li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="band forest">
+    <div class="wrap sample">
+      <div>
+        <h2>You choose the stops, RoadQuest plans the days</h2>
+        <ul class="gets">
+          <li><span class="sign"><svg aria-hidden="true"><use href="#i-winding"/></svg></span><div><h3>Routes side by side</h3><p>The direct road, the scenic one and the back roads, with a reason for the best match.</p></div></li>
+          <li class="sight"><span class="sign"><svg aria-hidden="true"><use href="#i-nature"/></svg></span><div><h3>Sights worth the stop</h3><p>Parks, lakes, landmarks and more, chosen from what you like and how fast you travel.</p></div></li>
+          <li class="service"><span class="sign"><svg aria-hidden="true"><use href="#i-stay"/></svg></span><div><h3>Somewhere to sleep each night</h3><p>Hotels, cabins or campgrounds near the road. Swap any of them.</p></div></li>
+          <li class="service"><span class="sign"><svg aria-hidden="true"><use href="#i-fuel"/></svg></span><div><h3>Fuel before you need it</h3><p>Gas or charging stops that suit your car’s range, even on empty stretches.</p></div></li>
+        </ul>
+      </div>
+      <figure class="journal">
+        <figcaption>Day 2 of a plan RoadQuest made from Vancouver to Calgary</figcaption>
+        <h3>Salmon Arm to Banff</h3>
+        <p class="meta">{{ 387000|distance:units }}, 4 h 30 min driving</p>
+        <ol class="strip">
+          <li class="end"><span class="dot"></span><p><time>9:00 am</time> Leave Salmon Arm</p></li>
+          <li class="sight"><span class="sign"><svg aria-hidden="true"><use href="#i-nature"/></svg></span><div class="what"><p><time>10:45 am</time> National park, about 2 hours</p><h4>Mount Revelstoke National Park</h4></div>
+            <a class="photo" href="{{ 'Mount Revelstoke National Park 1.jpg'|photo_page }}" target="_blank" rel="noopener" title="Photo credit on Wikimedia Commons"><img src="{{ 'Mount Revelstoke National Park 1.jpg'|photo }}" alt="Mount Revelstoke National Park" loading="lazy" width="132" height="99" referrerpolicy="no-referrer"></a></li>
+          <li class="sight"><span class="sign"><svg aria-hidden="true"><use href="#i-nature"/></svg></span><div class="what"><p><time>1:35 pm</time> National park, about 2 hours</p><h4>Glacier National Park</h4></div>
+            <a class="photo" href="{{ 'Glacier np canada.JPG'|photo_page }}" target="_blank" rel="noopener" title="Photo credit on Wikimedia Commons"><img src="{{ 'Glacier np canada.JPG'|photo }}" alt="Glacier National Park" loading="lazy" width="132" height="99" referrerpolicy="no-referrer"></a></li>
+          <li class="sight"><span class="sign"><svg aria-hidden="true"><use href="#i-water"/></svg></span><div class="what"><p><time>5:30 pm</time> Lake, about 45 min</p><h4>Lake Louise</h4></div>
+            <a class="photo" href="{{ '1 lake louise pano 2019.jpg'|photo_page }}" target="_blank" rel="noopener" title="Photo credit on Wikimedia Commons"><img src="{{ '1 lake louise pano 2019.jpg'|photo }}" alt="Lake Louise" loading="lazy" width="132" height="99" referrerpolicy="no-referrer"></a></li>
+          <li class="service"><span class="sign"><svg aria-hidden="true"><use href="#i-stay"/></svg></span><div class="what"><p><time>7:01 pm</time> Arrive in Banff</p><h4>Best Western Plus Siding 29 Lodge</h4></div></li>
+        </ol>
+      </figure>
+    </div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}<script defer src="{% static 'planner/home.js' %}"></script>{% endblock %}

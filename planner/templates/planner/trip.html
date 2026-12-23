@@ -4,18 +4,30 @@
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block head %}{% include "planner/_map_head.html" %}{% endblock %}
 {% block body_class %}split trip{% endblock %}
+{% block footer %}{% endblock %}
 {% block content %}
 <main id="main" class="panel">
+  {% include "planner/_scene.html" %}
   <h1>{{ trip.title }}</h1>
-  <p class="lede">{{ trip.days }} day{{ trip.days|pluralize }} on the {{ trip.prefs.option|lower }} route: {{ trip.distance_m|distance:units }} and {{ trip.duration_s|duration }} of driving.</p>
+  <dl class="stats">
+    <div><dt>Days</dt><dd>{{ trip.days }}</dd></div>
+    <div><dt>Distance</dt><dd>{{ trip.distance_m|distance:units }}</dd></div>
+    <div><dt>Driving</dt><dd>{{ trip.duration_s|duration }}</dd></div>
+    <div><dt>Route</dt><dd>{{ trip.prefs.option }}</dd></div>
+  </dl>
   <div class="row tools">
-    <button type="button" class="quiet" id="copy">Copy link</button>
-    <button type="button" class="quiet" id="print">Print</button>
+    <button type="button" class="quiet" id="copy"><svg aria-hidden="true"><use href="#i-link"/></svg>Copy link</button>
+    <button type="button" class="quiet" id="print"><svg aria-hidden="true"><use href="#i-print"/></svg>Print</button>
     {% if can_edit %}
     <form method="post" action="{% url 'trip_delete' trip.slug %}" id="delete">{% csrf_token %}<button class="quiet danger">Delete trip</button></form>
     {% endif %}
   </div>
   <p id="status" class="status" role="status"></p>
+  {% if days|length > 1 %}
+  <nav class="day-tabs" id="day-tabs" aria-label="Days">
+    {% for day in days %}<a href="#day-{{ day.n }}" data-tab="{{ day.n }}"{% if forloop.first %} aria-current="true"{% endif %}>Day {{ day.n }}</a>{% endfor %}
+  </nav>
+  {% endif %}
   <div id="days"{% if can_edit %} data-edit="{% url 'trip_edit' trip.slug %}"{% endif %}>{% include "planner/_days.html" %}</div>
   <p class="fine">Times are estimates in your starting time zone and leave out traffic. Check opening hours, road closures, prices and availability before you go. Places from Overture Maps, Wikidata and the US Department of Energy; photos from Wikimedia Commons; roads from OpenStreetMap.</p>
 </main>

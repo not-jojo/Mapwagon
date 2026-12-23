@@ -8,7 +8,7 @@ A road trip planner. Add your stops, choose what you like, and RoadQuest compare
 - **Fuel that makes sense**: gas cars drive until nearly empty, electric cars charge little and often, and side trips count
 - **Filters** for interests, pace, detour distance, kinds of stay, gas or electric, range, and avoiding highways, tolls or ferries
 - **An editable itinerary**: swap hotels, add or remove sights, open a day in Google Maps, print it or share the link
-- **A map** with satellite pictures and mountains in 3D
+- **A map** in natural colours, with satellite pictures and mountains in 3D
 - **An admin area** at `/admin/` with login throttling
 
 Covers Canada and the United States. No API keys are needed.
@@ -47,14 +47,20 @@ Every push to `main` goes live by itself: GitHub Actions runs the tests, then a 
 | Filter meanings and visit lengths | `planner/services/catalog.py` |
 | Classic trips shown on the site | `planner/road_trips.json`, made by `scripts/build_trips.py` |
 | Refresh the places dataset | `scripts/build_places.py` |
+| The landscape drawings in `planner/static/planner/art/` | `scripts/build_art.py` |
+| Map colours | `lush` in `planner/static/planner/common.js` |
 
 Stays, fuel and sights come from the project's own database, so a plan only depends on outside services for search, routing and map tiles.
 
 `/api/routes/` answers with plain JSON, or with one JSON object per line and the progress so far when the page asks for `application/x-ndjson`. That progress moves the car on the loading page.
 
+## Design
+
+Park signs meet road signs: titles are set in National Park (after the carved signs in US parks), text in Overpass (after highway signs). In an itinerary, green is a place on the route, brown a sight and blue a service. Nothing on the site moves on a timer: things move when someone scrolls, points or picks something, or when the search makes progress.
+
 ## Adding a classic trip
 
-Write the trip in `data/road_trips.toml`, then run `python scripts/build_trips.py --work /some/folder`. A trip is only published when all four checks pass:
+Write the trip in `data/road_trips.toml`, with its `landscape` for the scenery filter, then run `python scripts/build_trips.py --work /some/folder`. A trip is only published when all four checks pass:
 
 1. **Recognised**: it is on the US Department of Transportation's list of America's Byways, or a government or tourism board has a page that names it.
 2. **Done**: at least 10 different people have put photos taken there on Wikimedia Commons.

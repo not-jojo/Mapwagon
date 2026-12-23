@@ -6,6 +6,14 @@ from pathlib import Path
 
 FILE = Path(__file__).resolve().parent.parent / "road_trips.json"
 COUNTRIES = {"canada": "Canada", "usa": "United States"}
+LANDSCAPES = {
+    "mountains": "Mountains",
+    "coast": "Coast",
+    "desert": "Desert and canyons",
+    "forest": "Lakes and forest",
+    "north": "Far north",
+}
+FAVOURITES = ("icefields-parkway", "pacific-coast-highway", "cabot-trail", "utah-mighty-5", "blue-ridge-parkway")  # on the homepage
 PROVINCES = {"AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT"}
 
 
@@ -20,10 +28,19 @@ def _load():
     return data
 
 
-def listed(country=""):
-    """Every trip, or those that visit one country. Best read about first."""
-    trips = [trip for trip in _load()["trips"] if country not in COUNTRIES or country in trip["countries"]]
+def listed(country="", landscape=""):
+    """Every trip, or those in one country or kind of landscape. Best read about first."""
+    trips = [
+        trip
+        for trip in _load()["trips"]
+        if (country not in COUNTRIES or country in trip["countries"])
+        and (landscape not in LANDSCAPES or landscape in trip["landscape"])
+    ]
     return sorted(trips, key=lambda trip: -trip["readers"])
+
+
+def favourites():
+    return [trip for trip in map(find, FAVOURITES) if trip]
 
 
 def find(slug):

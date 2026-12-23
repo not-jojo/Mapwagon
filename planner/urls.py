@@ -3,7 +3,8 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path("", views.planner, name="planner"),
+    path("", views.home, name="home"),
+    path("plan/", views.planner, name="planner"),
     path("classics/", views.classic_trips, name="classics"),
     path("trips/", views.my_trips, name="trips"),
     path("trips/<str:slug>/", views.trip_detail, name="trip"),

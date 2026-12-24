@@ -413,6 +413,14 @@ summary span { font: 400 1rem/1.35 var(--text); color: var(--soft); }
 .remove { margin-top: 4px; font-size: .9375rem; color: var(--soft); }
 .photo { flex: none; width: 148px; height: 111px; border-radius: 14px; overflow: hidden; background: var(--mist); }
 .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo.small { width: 72px; height: 54px; border-radius: 8px; }
+.photo.small + div { flex: 1; min-width: 0; }
+.example { max-width: 460px; margin: 10px 0 12px; }
+.example img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; background: var(--mist); }
+.example figcaption { margin-top: 5px; color: var(--soft); font-size: .8125rem; }
+.tips { display: grid; gap: 7px; max-width: 460px; margin: 10px 0; padding: 12px 14px 9px; border-radius: var(--round); background: var(--mist); font-size: .9375rem; }
+.tips div { display: grid; grid-template-columns: 6.1em 1fr; gap: 10px; }
+.tips dt { color: var(--brown); font-weight: 700; }
 .more { margin-left: var(--gutter); }
 .more summary, .what summary, .about summary { color: var(--green); font-weight: 600; }
 .choices { margin-top: 8px; }
@@ -492,6 +500,8 @@ summary span { font: 400 1rem/1.35 var(--text); color: var(--soft); }
 .pin { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 2px solid #fff; border-radius: 9px; color: #fff; background: var(--blue); box-shadow: 0 2px 6px rgba(15, 61, 46, .5); cursor: pointer; }
 .pin svg { width: 18px; height: 18px; }
 .pin.sight { background: var(--brown); }
+.pin.shot { width: 46px; height: 46px; margin: 0; border: 3px solid #fff; border-radius: 11px; overflow: hidden; background: var(--brown); }
+.pin.shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pin.town { background: var(--green); font: 800 1rem/1 var(--display); z-index: 2; cursor: default; }
 .pin.first { width: 22px; height: 22px; border: 5px solid var(--ink); border-radius: 50%; background: #fff; }
 .pin.on { z-index: 3; outline: 4px solid var(--yellow); }
@@ -521,7 +531,7 @@ summary span { font: 400 1rem/1.35 var(--text); color: var(--soft); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 
 @media print {
-  .top, .map, .fold, .tools, .fine, .remove, .day .row, .day-tabs, details, .photo, .scene { display: none !important; }
+  .top, .map, .fold, .tools, .fine, .remove, .day .row, .day-tabs, details, .photo, .example, .scene { display: none !important; }
   .folded .panel { display: block !important; }
   .split { display: block; height: auto; }
   .split .panel { overflow: visible; padding: 0; min-height: 0; }

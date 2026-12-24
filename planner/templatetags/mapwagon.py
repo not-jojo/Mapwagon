@@ -80,6 +80,25 @@ def photo(name, width=330):
     return f"https://commons.wikimedia.org/wiki/Special:FilePath/{quote(name)}?width={width}"
 
 
+TIPS = (("in", "Getting in"), ("when", "Best time"), ("crowds", "Crowds"), ("care", "Take care"))
+
+
+@register.filter
+def tips(shot):
+    """What we know about a photo spot, as (heading, text). Leaves out what we do not know."""
+    return [(name, shot[key]) for key, name in TIPS if (shot or {}).get(key)]
+
+
+@register.filter
+def instagram(tag):
+    return f"https://www.instagram.com/explore/tags/{quote(tag, safe='')}/"
+
+
+@register.filter
+def month(value):
+    return f"{datetime.date.fromisoformat(value):%B %Y}"
+
+
 @register.filter
 def photo_page(name):
     return f"https://commons.wikimedia.org/wiki/File:{quote(name.replace(' ', '_'))}"

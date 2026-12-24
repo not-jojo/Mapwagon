@@ -78,11 +78,14 @@ class Store:
                 for _ in range(6):
                     reply = self.session.get(url, params=params, timeout=30)
                     time.sleep(WIKIMEDIA_GAP_S)
-                    if reply.status_code != 429 and reply.status_code < 500:
+                    busy = reply.content.startswith(b'{"error"')  # Wikimedia says so with an ordinary status
+                    if reply.status_code != 429 and reply.status_code < 500 and not busy:
                         break
                     time.sleep(min(90, int(reply.headers.get("Retry-After") or 5)))
             if reply.status_code != 404:  # an article nobody read has no page of numbers
                 reply.raise_for_status()
+            if busy:
+                raise requests.HTTPError(reply.text[:300])
             self.data[key] = pick(reply)
             self.path.write_text(json.dumps(self.data))
         return self.data[key]

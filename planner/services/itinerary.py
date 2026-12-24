@@ -13,10 +13,12 @@ from . import catalog, places, routing
 from .geo import haversine
 
 STAY_RADIUS_M = 12_000
+SAME_NAME_M = 10_000
 TOWN_RADIUS_M = 20_000
 LATEST_ARRIVAL = 20 * 60 + 30  # automatic plans arrive by 8:30 pm where possible
 DETOUR_SPEED = 50_000 / 3600  # metres per second on side roads
 ROAD_FACTOR = 1.35  # side roads are longer than a straight line
+PHOTO_STOPS = 3  # a day
 
 
 def build(route, stops, prefs, vias=()):
@@ -162,42 +164,74 @@ def _add_sights(track, days, prefs, must_see):
     if not categories:
         return
     radius = prefs["detour_km"] * 1000
-    nearby = [p for p in places.along(track, "sight", radius, categories=categories) if p["score"] >= 0.3]
+    pace = prefs["pace"]
+    shots = 0
+    if places.PHOTO in categories and pace:  # quick stops, so they come on top of the sights
+        shots = PHOTO_STOPS if len(categories) > 1 else max(PHOTO_STOPS, pace)
+
+    def good(place):
+        return place["score"] >= 0.3 and places.worth_leaving_for(place)
+
+    nearby = [p for p in places.along(track, "sight", radius, categories=categories) if good(p)]
     used = set()
+    before, offered = [], []  # what earlier days have as a stop, and under "More to see"
     seen = {}
     for number, day in enumerate(days):
         if day["kind"] == "stay":
             pool = [
                 {**p, "pos": day["end"]}
                 for p in places.around(day["lat"], day["lon"], "sight", max(radius, 25_000), categories=categories)
-                if p["score"] >= 0.3 and p["id"] not in used
+                if good(p) and p["id"] not in used
             ]
         else:
             # Nobody needs a tour of the street they live on.
             begin = day["start"] + (min(15_000, day["distance_m"] * 0.1) if number == 0 else 0)
             pool = [p for p in nearby if begin <= p["pos"] <= day["end"] and p["id"] not in used]
-        gap = day["drive_s"] / (prefs["pace"] + 1) * 0.45 if day["kind"] == "drive" and prefs["pace"] else 0
-        picked = [p for p in pool if p["id"] in must_see][: max(prefs["pace"], 1)] if prefs["pace"] else []
+        picked = [p for p in pool if p["id"] in must_see][: max(pace, 1)] if pace else []
         for place in picked:
             _count(seen, place)
-        while len(picked) < prefs["pace"]:
-            free = [
-                p for p in pool
-                if p not in picked
-                and all(abs(track.time_at(p["pos"]) - track.time_at(q["pos"])) >= gap for q in picked)
-            ]  # fmt: skip
-            if not free:
-                break
-            best = max(free, key=lambda p: places.sight_value(p, radius, seen))
-            if places.sight_value(best, radius, seen) < 0.05:
-                break
-            picked.append(best)
-            _count(seen, best)
+        for photos, limit in ((True, shots), (False, pace)):
+            gap = day["drive_s"] / (limit + 1) * 0.45 if day["kind"] == "drive" and limit else 0
+            group = [p for p in pool if (p["category"] == places.PHOTO) == photos and places.quick(p)]
+            chosen = [p for p in picked if (p["category"] == places.PHOTO) == photos]
+            while len(chosen) < limit:
+                free = [
+                    p for p in group
+                    if p not in chosen
+                    and not any(_same_place(p, q) for q in [*before, *picked])
+                    and all(abs(track.time_at(p["pos"]) - track.time_at(q["pos"])) >= gap for q in chosen)
+                ]  # fmt: skip
+                if not free:
+                    break
+                fresh = None if photos else seen  # one photo after another is the whole idea
+                best = max(free, key=lambda p: places.sight_value(p, radius, fresh))
+                if places.sight_value(best, radius, fresh) < 0.05:
+                    break
+                chosen.append(best)
+                picked.append(best)
+                _count(seen, best)
         used.update(p["id"] for p in picked)
-        rest = sorted((p for p in pool if p["id"] not in used), key=lambda p: -places.sight_value(p, radius))
+        rest = []
+        for place in sorted((p for p in pool if p["id"] not in used), key=lambda p: -places.sight_value(p, radius)):
+            if len(rest) < 8 and not any(_same_place(place, other) for other in [*before, *offered, *picked, *rest]):
+                rest.append(place)
         day["items"] += [_as_item(p) for p in picked]
-        day["extras"] = [_as_item(p) for p in rest[:8]]
-        used.update(p["id"] for p in day["extras"])
+        day["extras"] = [_as_item(p) for p in rest]
+        used.update(p["id"] for p in rest)
+        before += picked
+        offered += rest
+
+
+def _same_place(a, b):
+    """True when a photo spot shows what the other one is: the lake, the bridge or the next viewpoint along."""
+    if places.PHOTO not in (a["category"], b["category"]):
+        return False
+    broad = a["category"] in AREAS or b["category"] in AREAS or a["category"] == b["category"]
+    limit = 1_000 if broad else 300
+    short, long = sorted((a["name"].casefold(), b["name"].casefold()), key=len)
+    if short == long or broad and long.startswith(f"{short} "):
+        limit = SAME_NAME_M  # a long lake or a big park has its pin in the middle, far from the viewpoint
+    return haversine(a["lat"], a["lon"], b["lat"], b["lon"]) < limit
 
 
 def _count(seen, place):
@@ -206,7 +240,7 @@ def _count(seen, place):
 
 
 def _as_item(place):
-    return {**place, "minutes": catalog.minutes(place["category"])}
+    return {**place, "minutes": (place["photo"] or {}).get("minutes") or catalog.minutes(place["category"])}
 
 
 # --- Fuel -----------------------------------------------------------------
@@ -406,12 +440,13 @@ def add_road_access(track, plan, prefs):
 
     Lakes are mapped in the water and parks in the woods, and no map app gives directions
     to those. `road` is the point to drive to and `road_off` how far it is from the place.
-    Sights that no road leads to are taken out of the plan.
+    Sights that no road leads to are taken out of the plan. A photo spot that is closed to
+    cars has its own `park`, where the shuttle or the path starts, so it is not looked up.
     """
     spots = {}
     for day in plan["days"]:
         for place in [*day["items"], *day["extras"], day["stay"], *day["stay_options"]]:
-            if place and place["category"] != "mountain":  # mountains are seen from the route
+            if place and place["category"] != "mountain" and not _parking(place):  # mountains are seen from the route
                 spots.setdefault((place["lat"], place["lon"]), []).append(place)
     if spots:
         for same, access in zip(spots.values(), routing.road_access(track.point_at(0), list(spots))):
@@ -429,8 +464,14 @@ def add_road_access(track, plan, prefs):
             retime(track, day, prefs)
 
 
+def _parking(place):
+    return (place.get("photo") or {}).get("park")
+
+
 def drive_to(track, plan, place):
     """The (lat, lon) to give a map app for this place."""
+    if _parking(place):
+        return tuple(_parking(place))
     area = place["category"] in AREAS
     beside = track.point_at(place["pos"]) if "pos" in place else (place["lat"], place["lon"])
     if place["category"] == "mountain" or area and place.get("road_off", 0) > FAR_FROM_ROAD_M:

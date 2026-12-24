@@ -34,6 +34,7 @@ class Place(models.Model):
     summary = models.CharField(max_length=200, blank=True)
     image = models.CharField(max_length=240, blank=True, help_text="Wikimedia Commons file name")
     wiki = models.CharField(max_length=240, blank=True, help_text="English Wikipedia page name")
+    photo = models.JSONField(default=dict, blank=True, help_text="Tips and photo credit. Only for photo spots.")
 
     class Meta:
         indexes = [models.Index(fields=["kind", "cell"], name="place_kind_cell")]

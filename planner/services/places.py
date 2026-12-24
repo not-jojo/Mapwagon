@@ -8,8 +8,12 @@ from .geo import M_PER_DEG, block_around, cell_of, cells_around, cells_in
 
 FIELDS = (
     "id", "kind", "category", "name", "brand", "lat", "lon", "address", "city", "region",
-    "website", "phone", "score", "summary", "image", "wiki",
+    "website", "phone", "score", "summary", "image", "wiki", "photo",
 )  # fmt: skip
+PHOTO = "photo_spot"
+FAMOUS = 0.55  # photo spots from this score up have checked tips, see scripts/build_photo_spots.py
+QUICK_M = 5_000  # other photo spots are only worth a stop this close to the road
+QUICK_MIN = 45  # photo spots that take longer are offered, but not planned
 BRIEF = ("id", "category", "lat", "lon", "score")  # enough to count and compare places
 
 
@@ -73,6 +77,16 @@ def around(lat, lon, kind, radius_m, *, categories=None, limit=400):
         if row["off"] <= radius_m:
             found.append(row)
     return found
+
+
+def worth_leaving_for(place):
+    """False for a photo spot that is too far off the road for a quick stop."""
+    return place["category"] != PHOTO or place["score"] >= FAMOUS or place["off"] <= QUICK_M
+
+
+def quick(place):
+    """False for a photo spot at the end of a long walk."""
+    return ((place["photo"] or {}).get("minutes") or 0) <= QUICK_MIN
 
 
 def sight_value(place, radius_m, seen=None):

@@ -14,9 +14,10 @@ from django.views.decorators.http import require_GET, require_POST, require_safe
 from .forms import PrefsForm, clean_stops
 from .models import Place, Trip
 from .security import UNITS_COOKIE, new_owner, owner_of, rate_limited, remember_owner
-from .services import catalog, classics, geocode, itinerary, options, routing
+from .services import catalog, classics, geocode, itinerary, options, places, routing
 from .services.geo import haversine
 from .services.http import ServiceError
+from .templatetags.mapwagon import photo
 
 log = logging.getLogger("planner")
 MAX_TRIP_M = 12_000_000
@@ -262,7 +263,10 @@ def _trip_context(request, trip):
         bed = day["stay"] and itinerary.drive_to(track, plan, day["stay"])
         for item in [*day["items"], *([day["stay"]] if day["stay"] and day["kind"] == "drive" else [])]:
             if item["kind"] != "stop":
-                pins.append({key: item[key] for key in ("id", "kind", "name", "lat", "lon")} | {"day": day["n"], "icon": catalog.icon(item)})
+                pin = {key: item[key] for key in ("id", "kind", "name", "lat", "lon")} | {"day": day["n"], "icon": catalog.icon(item)}
+                if item["category"] == places.PHOTO and item["image"]:
+                    pin["photo"] = photo(item["image"], 120)
+                pins.append(pin)
     data = {
         "line": trip.route["line"],
         "stops": [{key: stop[key] for key in ("name", "lat", "lon")} for stop in trip.prefs["stops"]],

@@ -286,7 +286,9 @@
     $("options").replaceChildren(...found.options.map((option) => {
       const facts = [length(option.distance_m / 1000)];
       if (option.highway >= 0.05) facts.push(`${Math.round(option.highway * 100)}% highway`);
-      if (ticked("interests").length) facts.push(`${option.sights} sight${option.sights === 1 ? "" : "s"} nearby`);
+      const wanted = ticked("interests");
+      if (wanted.some((key) => key !== "photos")) facts.push(`${option.sights} sight${option.sights === 1 ? "" : "s"} nearby`);
+      if (wanted.includes("photos")) facts.push(`${option.photos} photo spot${option.photos === 1 ? "" : "s"}`);
       if (option.gap_m) facts.push(`${length(option.gap_m / 1000)} without ${fuel} on a ${range} range`);
       if (option.toll) facts.push("has tolls");
       if (option.ferry) facts.push("has a ferry");

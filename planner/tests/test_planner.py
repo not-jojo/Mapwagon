@@ -4,6 +4,7 @@ import time
 from unittest.mock import Mock, patch
 
 import requests
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import signing
 from django.core.cache import cache
@@ -291,6 +292,135 @@ class ItineraryTests(TestCase):
                 itinerary.edit(self.track, plan, prefs(), *bad)
 
 
+class PhotoSpotTests(TestCase):
+    """Quick stops for a picture, on top of the sights."""
+
+    def setUp(self):
+        self.track = straight()
+        for km in (320, 330, 480, 500, 660, 670):
+            make("stay", "hotel", f"Hotel {km}", km, city=f"Town {km}")
+        for km in range(50, 1000, 50):
+            make("fuel", "gas", f"Fuel {km}", km)
+
+    def build(self, **changes):
+        changes = {"interests": ["photos", "water"], **changes}
+        stops = [stop("Start", 0), stop("End", 1000)]
+        return itinerary.build(routing.Route(self.track, [0, 1000 * KM]), stops, prefs(**changes))
+
+    def spot(self, name, km, north_km=1, score=0.7, **photo):
+        return make("sight", "photo_spot", name, km, north_km, score, photo={"by": "Someone", "license": "CC0", **photo})
+
+    def names(self, plan, where="items"):
+        return [[item["name"] for item in day[where] if item["kind"] == "sight"] for day in plan["days"]]
+
+    def test_every_spot_in_the_data_file_is_complete(self):
+        spots = json.loads((settings.BASE_DIR / "data" / "photo_spots.json").read_text(encoding="utf-8"))["spots"]
+        self.assertGreater(len(spots), 300)
+
+        def complete(spot):
+            photo, source = spot["photo"], spot["photo"].get("source")
+            return (
+                all(spot[key] for key in ("name", "image", "summary", "city", "region"))
+                and (spot["kind"], spot["category"]) == ("sight", "photo_spot")
+                and photo["by"] and photo["license"]
+                and 18 < spot["lat"] < 72 and -180 < spot["lon"] < -52
+                # Only a spot with checked tips may bend a route.
+                and (spot["score"] >= places.FAMOUS) == ("auto" not in photo)
+                and ("auto" in photo or source)
+                and (not source or source["name"] and source["url"].startswith("https://") and photo["checked"])
+            )  # fmt: skip
+
+        self.assertEqual([spot["name"] for spot in spots if not complete(spot)], [])
+        for field in Place._meta.fields:  # Postgres refuses longer text, SQLite does not
+            if field.max_length:
+                self.assertLessEqual(max(len(spot.get(field.name, "")) for spot in spots), field.max_length, field.name)
+        self.assertEqual(len({spot["image"] for spot in spots}), len(spots))
+
+    def test_photo_stops_come_on_top_of_the_sights(self):
+        for km in range(60, 960, 30):
+            self.spot(f"Spot {km}", km)
+            make("sight", "lake", f"Lake {km}", km + 15, 3)
+        for names in self.names(self.build(pace=2)):
+            self.assertLessEqual(sum(name.startswith("Spot") for name in names), itinerary.PHOTO_STOPS)
+            self.assertLessEqual(sum(name.startswith("Lake") for name in names), 2)
+        self.assertEqual(max(len(names) for names in self.names(self.build(pace=2))), itinerary.PHOTO_STOPS + 2)
+        self.assertEqual(self.names(self.build(pace=0)), [[] for _ in self.build(pace=0)["days"]])
+        self.assertFalse(any(name.startswith("Spot") for names in self.names(self.build(interests=["water"])) for name in names))
+
+    def test_the_slider_still_counts_when_only_photos_are_chosen(self):
+        for km in range(60, 960, 15):
+            self.spot(f"Spot {km}", km)
+        self.assertEqual(max(len(names) for names in self.names(self.build(pace=5, interests=["photos"]))), 5)
+
+    def test_a_photo_stop_is_short_unless_the_spot_says_otherwise(self):
+        self.spot("Roadside", 200)
+        self.spot("Short walk", 700, minutes=40)
+        found = {item["name"]: item["minutes"] for day in self.build()["days"] for item in day["items"] if item["kind"] == "sight"}
+        self.assertEqual(found, {"Roadside": 15, "Short walk": 40})
+
+    def test_a_long_walk_is_offered_but_not_planned(self):
+        self.spot("Two hours on foot", 200, score=0.9, minutes=120)
+        self.spot("Roadside", 220, score=0.6)
+        plan = self.build()
+        self.assertEqual([name for names in self.names(plan) for name in names], ["Roadside"])
+        extras = {item["name"]: item["minutes"] for day in plan["days"] for item in day["extras"]}
+        self.assertEqual(extras, {"Two hours on foot": 120})
+
+    def test_the_lake_in_the_photo_is_not_a_second_stop(self):
+        self.spot("Lake view", 200)
+        make("sight", "lake", "The lake", 200, 1.7)
+        make("sight", "waterfall", "Falls next door", 200, 1.7)
+        plan = self.build(pace=6)
+        shown = [name for where in ("items", "extras") for names in self.names(plan, where) for name in names]
+        self.assertEqual(sorted(shown), ["Falls next door", "Lake view"])
+
+    def test_the_same_name_a_few_kilometres_away_is_the_same_place(self):
+        self.spot("Blue Bay", 200)
+        make("sight", "park", "Blue Bay State Park", 206)
+        make("sight", "lake", "Blue Bay", 207)
+        make("sight", "waterfall", "Blue Bay Falls", 205)
+        make("sight", "lake", "Blue Bay", 260)  # another one, too far away to be the same
+        plan = self.build(pace=6, interests=["photos", "water", "nature"])
+        shown = [name for where in ("items", "extras") for names in self.names(plan, where) for name in names]
+        self.assertEqual(sorted(shown), ["Blue Bay", "Blue Bay", "Blue Bay Falls"])
+
+    def test_a_place_is_not_shown_again_on_a_later_day(self):
+        self.spot("Lake view", 640)
+        make("sight", "lake", "The lake", 640, 1.2)
+        stops = [stop("Start", 0), stop("Middle", 645, nights=2), stop("End", 1000)]
+        route = routing.Route(self.track, [0, 645 * KM, 1000 * KM])
+        plan = itinerary.build(route, stops, prefs(pace=6, interests=["photos", "water"]))
+        shown = [name for where in ("items", "extras") for names in self.names(plan, where) for name in names]
+        self.assertEqual(shown, ["Lake view"])
+        # The same goes for places that are only offered.
+        self.spot("Lake from the east", 640, 1.2, 0.6, minutes=120)
+        Place.objects.filter(name="Lake view").update(photo={"by": "Someone", "license": "CC0", "minutes": 120})
+        plan = itinerary.build(route, stops, prefs(pace=6, interests=["photos"]))
+        self.assertEqual([name for names in self.names(plan, "extras") for name in names], ["Lake view"])
+
+    def test_only_famous_spots_are_worth_a_long_detour(self):
+        self.spot("Famous", 200, 12, 0.8)
+        self.spot("Found by itself", 400, 12, 0.45)
+        self.spot("By the road", 600, 2, 0.45)
+        shown = [name for where in ("items", "extras") for names in self.names(self.build(), where) for name in names]
+        self.assertEqual(sorted(shown), ["By the road", "Famous"])
+
+    def test_directions_go_to_the_shuttle_where_cars_are_not_allowed(self):
+        self.spot("Closed road", 200, 3, park=[50.01, -117.3], park_name="Park and Ride")
+        plan = self.build()
+        with patch.object(routing, "road_access", side_effect=lambda near, spots: [(*spot, 5) for spot in spots]) as lookup:
+            itinerary.add_road_access(self.track, plan, prefs())
+        place = next(item for day in plan["days"] for item in day["items"] if item["name"] == "Closed road")
+        self.assertNotIn((place["lat"], place["lon"]), lookup.call_args.args[1])
+        self.assertEqual(itinerary.drive_to(self.track, plan, place), (50.01, -117.3))
+
+    def test_routes_are_not_led_down_a_closed_road(self):
+        self.spot("Closed road", 500, 30, 0.9, park=[50.01, -113.0])
+        guide = routing.Route(self.track, [0, 1000 * KM])
+        with patch.object(routing, "detours", side_effect=AssertionError("nothing to look up")):
+            self.assertEqual(options._pick_vias([(50, -120), (50, -106)], guide, ["photo_spot"], 15_000), [])
+
+
 class RoutingTests(TestCase):
     def test_long_trips_are_cut_into_allowed_pieces(self):
         guide = routing.Route(straight(4000, 40, lon=-120), [0, 4000 * KM])
@@ -566,6 +696,41 @@ class SiteTests(TestCase):
         self.assertEqual(self.post(url + "edit/", {"action": "remove"}).status_code, 400)
         self.assertRedirects(self.client.post(url + "delete/"), "/trips/")
         self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_a_photo_spot_shows_its_picture_credit_and_tips(self):
+        make(
+            "sight", "photo_spot", "Lake <view>", 300, 1, 0.8, image="A lake.jpg",
+            photo={
+                "by": "<i>Ann</i>", "license": "CC BY 4.0", "license_url": "https://creativecommons.org/licenses/by/4.0",
+                "people": 36, "in": "Shuttle <b>only</b>", "care": "Steep drop", "tag": "lakeview", "checked": "2026-12-24",
+                "source": {"name": "Parks", "url": "https://parks.example/lake"},
+            },
+        )  # fmt: skip
+        options = self.find(interests=["photos"]).json()["options"]
+        self.assertEqual((options[0]["photos"], options[0]["sights"]), (1, 0))
+        trip, url = self.make_trip(interests=["photos"])
+        page = self.client.get(url)
+        for text in (
+            "Lake &lt;view&gt;", "Photo: &lt;i&gt;Ann&lt;/i&gt;", "https://creativecommons.org/licenses/by/4.0", "Shuttle &lt;b&gt;only&lt;/b&gt;",
+            "Steep drop", "https://www.instagram.com/explore/tags/lakeview/", "https://parks.example/lake", "checked December 2026", "36 people",
+        ):  # fmt: skip
+            self.assertContains(page, text)
+        self.assertNotContains(page, "Best time")  # nothing is said about what we do not know
+        self.assertNotContains(page, "We have not checked access")
+        self.assertIn("A%20lake.jpg?width=120", next(pin["photo"] for pin in page.context["data"]["pins"] if "photo" in pin))
+        self.assertNotIn("instagram.com", page["Content-Security-Policy"])  # only a link, nothing is loaded from there
+
+    def test_trips_saved_before_photo_spots_still_open_and_change(self):
+        trip, url = self.make_trip()
+        for day in trip.plan["days"]:
+            for place in [*day["items"], *day["extras"], *day["stay_options"], *([day["stay"]] if day["stay"] else [])]:
+                place.pop("photo", None)
+        trip.save()
+        self.assertEqual(self.client.get(url).status_code, 200)
+        day = next(d for d in trip.plan["days"] if any(i["kind"] == "sight" for i in d["items"]))
+        sight = next(i for i in day["items"] if i["kind"] == "sight")
+        for action in ("remove", "add"):
+            self.assertEqual(self.post(url + "edit/", {"action": action, "day": day["n"], "place": sight["id"]}).status_code, 200)
 
     def test_a_failed_road_lookup_does_not_lose_the_trip(self):
         token = self.find().json()["token"]

@@ -1,0 +1,2139 @@
+# Famous photo spots: the hand-written half. scripts/build_photo_spots.py finds out how many people
+# take photos at each one, checks every source, picks the example photo and writes data/photo_spots.json.
+#
+# area    who looks after the place, and the tips that hold for all spots in it
+#   who     name of the source shown to visitors
+#   nps     code of a US national park: its fee is looked up, so it is not written here
+#   park    the outline on the map. Spots found automatically inside it get the fee of the area too
+#   proof   [page, words that must be on it]. The first page is the one visitors get a link to
+#   in_more one more sentence after a fee that is looked up
+# area.spot
+#   at      where the camera stands
+#   see     what is in the picture
+#   minutes how long to stop, when it is not 15
+#   in, when, crowds, care   getting in, best time, crowds and dangers. A spot's own tip replaces the area's
+#   park_at, park_name       where to park, when it is not at the spot
+#   tag     Instagram hashtag, when it is not the name without spaces
+#   image   a Commons file, when the automatic choice does not suit
+#
+# Fees, closures, crowds and dangers must come from the page in "proof". A spot is left out as soon as
+# its page no longer says so. "when" also uses which way the view faces, and needs no source.
+
+# Places where many people take photos, but that should not be suggested as a stop.
+[skip]
+names = [
+  "1.26", "State of Utah", "Den 1", "Vortex", "Lorne", "River", "Window", "Site C", "The Point",
+  "Bixby Creek Bridge", "Bixby Bridge",  # Monterey County banned parking around it in July 2026
+  "Cape Enrage",  # closed for good
+  "Rocky Creek Bridge",  # next to Bixby Bridge
+  "Crystal",  # an old mill that only a four-wheel drive can reach
+  "Formely Hōlei Sea Arch viewpoint",  # the arch fell into the sea
+  # The pin is not where the name says, or no road leads there.
+  "Walden Pond", "East Brother Island Light", "Bog Garden", "Fort Washington Light", "Mystic Seaport Light",
+  "Saratoga Spa State Park", "Terrace Overlook", "Marie Curtis Beach", "Carpinteria State Beach", "St. Augustine Light",
+  "Yellow Mounds Overlook",  # already a famous spot
+  # Not a view, or a name that says nothing.
+  "Lion's viewpoint", "Caroline Park", "Trex Deck", "Grove Corner", "Merriam Point", "Overlook 1A", "Waterfall view deck",
+  "Falls Viewing Area", "Lower Viewing Area", "Light Station", "View point of kawaii, Hawaii", "Pavilion", "Tour Stop #1",
+  "Viewing Hill", "City Overlook", "Angelina's", "Sensory Garden Arbor Viewpoint", "Carnivorous Bog Garden",
+  "Red Autumn Trees Formation", "Secret Beach Access", "Rabbit Island Overlook", "Inner Bay Loop Trail Overlook",
+  "Full Tidal Basin Overlook", "Port Kennedy Bone Cave", "Goat Canyon", "Salmon Enhancement Project Viewpoint",
+  "La Zizanie-des-Marais", "Success Was Only Natural", "Troncos en el agua", "Lowest Point in Illinois", "Place du Souvenir",
+  "Mushroom Island", "Ropers Rock", "Fishing Pier", "Harbor overlook", "Fallen Monarch", "Belvèdère", "Angel's View",
+  "Crystal Bridges Overlook", "Santa Claus", "Ordnance", "Metropolis", "Lund", "Lovelock Cave", "Mystic Hot Springs",
+  "Salmon Falls Potholes", "Boca Chica State Park", "Path to Hoodoos", "Rim Trailhead (North)", "Bright Angel Trailhead",
+]
+words = [
+  "bixby", "dangerous cliffs", "campsite", "headquarters", "hospital", "university", "high school", "observation deck",
+  "binoculars", "telescopes", "bird blind", "airplane", "crash site", "sharpshooter", "hot springs mountain tower", "carousel",
+]
+
+# Better photos for automatic spots: the name of the spot and a file on Wikimedia Commons.
+[pictures]
+"Sanibel Island Light" = "Sanibel Island Light in 2010.jpg"
+"Mount Mitchell Observation" = "Mount Mitchell observation tower - panoramio.jpg"
+"Cocoa Beach Pier" = "Cocoa Beach Pier from the beach 2023-05-19 (1).JPG"
+"Emerald Pool" = "Emerald Pool reflections in Black Sand Basin (54660434242).jpg"
+"Barnegat Lighthouse" = "Barnegat Lighthouse.JPG"
+"Punalu'u Beach" = "Punalu'u Beach, Pahala (504429) (23739428381).jpg"
+"Lower Yosemite Falls Vista Point" = "Yosemite National Park, Lower Yosemite Fall.jpg"
+"Websters Falls" = "Webster's Falls (5708612529).jpg"
+"Bridalveil Fall" = "Yosemite Bridalveil Fall.jpg"
+"Sandia Peak" = "Ridge from the Sandia Crest Trail.jpg"
+"Texas Canyon" = "Devil's Playground - Texas Canyon, Arizona.jpg"
+"Artist Point" = "Mount Shuksan tarn.jpg"
+"Davenport Overlook" = "Davenport, United States (Unsplash).jpg"
+"Malibu Lagoon State Beach" = "The Malibu Pier from Surfrider Beach - panoramio.jpg"
+"Bonneville Dam" = "Bonneville Dam 2359.JPG"
+"Waikoloa Beach" = "View of Anaeho'omalu Bay.JPG"
+"Flamingo" = "Florida Bay at Flamingo (32805482307).jpg"
+"Yosemite Falls View" = "Lower Yosemite Falls (Unsplash).jpg"
+"World's Largest Dinosaur" = "World's Largest Dinosaur.jpg"
+"Point Imperial" = "Grand Canyon, Mt. Hayden, from Point Imperial (7912923972).jpg"
+"Cahuilla Tewanet Scenic Overlook" = "Cahuilla Tewanet Vista Point - 9.jpg"
+"Cadillac Ranch" = "Cadillac Ranch 8.jpg"
+"Cattle Point Light" = "Cattle Point Lighthouse (53820317466).jpg"
+"Poipu Beach Park" = "Sunset at Kiahuna Beach - Poipu - Kauai - Hawaii (53658451727).jpg"
+"Greenwood State Beach" = "Greenwood State Beach, Mendocino County, CA, USA - panoramio (1).jpg"
+"Currituck Beach Lighthouse" = "Currituck Beach Light.JPG"
+"Quebec Bridge" = "Le Pont de Québec.jpg"
+"East Point Lighthouse" = "East Point Lighthouse, Prince Edward Island (471430) (9450830054).jpg"
+"Loveland Pass" = "Loveland Pass, United States (Unsplash).jpg"
+"Bridge of the Gods" = "Bridge of the Gods October 2019 001.jpg"
+"Eagle Point" = "Grand Canyon Skywalk, Peach Springs, Stati Uniti (Unsplash).jpg"
+
+# Added to the fee at every place looked after by this source.
+[more."Parks Canada"]
+in = "Free for Canadian citizens and permanent residents from June 18 to September 6, 2027."
+proof = [["https://parks.canada.ca/pn-np/bc/pacificrim/visit/tarifs-fees", "From June 18 to September 6, 2027, Canadian citizens and permanent residents can enjoy free admission"]]
+
+# --- Canada ----------------------------------------------------------------
+
+[[area]]
+who = "Parks Canada"
+park = "Banff National Park"
+in = "Parks Canada pass: $12.25 an adult or $24.50 a car per day."
+proof = [["https://parks.canada.ca/pn-np/ab/banff/visit/tarifs-fees", "24.50"]]
+
+[[area.spot]]
+name = "Moraine Lake"
+at = [51.3277, -116.1814]
+minutes = 45
+see = "A bright blue lake below ten peaks, seen from the top of the rock pile."
+in = "Closed to private cars all year. Reserve a seat on the Parks Canada shuttle from the Lake Louise ski area. You also need a park pass."
+when = "Sunrise, when the first light reaches the peaks. The lake is usually frozen until June."
+crowds = "Shuttles sell out well in advance."
+park_at = [51.4419, -116.1622]
+park_name = "Lake Louise Park and Ride"
+proof = [
+  ["https://parks.canada.ca/pn-np/ab/banff/visit/parkbus/louise", "Moraine Lake Road is closed to personal vehicles year-round"],
+  ["https://parks.canada.ca/pn-np/ab/banff/visit/parkbus/louise", "sell out"],
+]
+
+[[area.spot]]
+name = "Lake Louise"
+at = [51.4167, -116.2171]
+minutes = 30
+see = "The lake and Victoria Glacier from the shore in front of the hotel."
+when = "Early morning. The glacier is in the sun and the water is calm."
+crowds = "The car park at the lake often fills before sunrise."
+proof = [["https://parks.canada.ca/pn-np/ab/banff/visit/parkbus/louise", "before sunrise"]]
+
+[[area.spot]]
+name = "Peyto Lake"
+at = [51.7175, -116.5076]
+minutes = 30
+see = "A turquoise lake in the shape of a wolf's head, from a platform high above it."
+when = "July to September, when the colour is strongest."
+crowds = "Come early or late in the day to avoid the crowds."
+proof = [["https://parks.canada.ca/pn-np/ab/banff/visit/promenadedesglaciers-icefieldsparkway", "avoid the crowds"]]
+
+[[area.spot]]
+name = "Bow Lake"
+at = [51.6783, -116.4663]
+see = "Crowfoot Mountain and Bow Glacier above a lake right beside the Icefields Parkway."
+when = "Early morning, before the wind breaks the reflection."
+crowds = "Come early or late in the day to avoid the crowds."
+proof = [["https://parks.canada.ca/pn-np/ab/banff/visit/promenadedesglaciers-icefieldsparkway", "avoid the crowds"]]
+
+[[area.spot]]
+name = "Vermilion Lakes"
+at = [51.18226, -115.60325]
+see = "Mount Rundle mirrored in shallow lakes, five minutes from Banff."
+when = "Sunrise and sunset."
+crowds = "Only a few places to park by the first lake."
+proof = [["https://parks.canada.ca/pn-np/ab/banff/visit/les10-top10/vermilion", "Limited parking is available"]]
+
+[[area.spot]]
+name = "Two Jack Lake"
+at = [51.2305, -115.4964]
+see = "Mount Rundle across a small lake with a tiny island."
+when = "Sunrise."
+
+[[area.spot]]
+name = "Lake Minnewanka"
+at = [51.2462, -115.4979]
+see = "A long, deep lake between steep mountains."
+crowds = "Very popular. The car park fills in summer."
+proof = [["https://parks.canada.ca/pn-np/ab/banff/visit/les10-top10/minnewanka", "the parking lot fills"]]
+
+[[area.spot]]
+name = "Morant's Curve"
+at = [51.39983, -116.12802]
+see = "Trains bending along the Bow River, with the peaks of Lake Louise behind."
+tag = "morantscurve"
+
+[[area.spot]]
+name = "Surprise Corner"
+at = [51.16762, -115.55983]
+see = "The Banff Springs Hotel standing like a castle in the forest above the Bow River."
+when = "Morning, when the sun is on the hotel."
+tag = "banffspringshotel"
+
+[[area.spot]]
+name = "Johnston Canyon"
+image = "Johnston Canyon-Lower Falls.jpg"
+at = [51.2464, -115.8407]
+minutes = 75
+see = "The Lower Falls at the end of a walkway along the canyon wall, about 1.2 km from the car park."
+
+[[area]]
+who = "Parks Canada"
+park = "Jasper National Park"
+in = "Parks Canada pass needed."
+proof = [["https://parks.canada.ca/pn-np/ab/jasper", "park pass"]]
+
+[[area.spot]]
+name = "Athabasca Falls"
+at = [52.6646, -117.8841]
+minutes = 30
+see = "The Athabasca River forced through a narrow gorge, with Mount Kerkeslin behind."
+care = "Spray leaves a slippery film on the rocks. Do not cross the railings."
+proof = [["https://parks.canada.ca/pn-np/ab/jasper/activ/itineraires-itineraries/athabasca", "do not cross the railings"]]
+
+[[area.spot]]
+name = "Sunwapta Falls"
+at = [52.5322, -117.6450]
+see = "A river that splits around an island of trees and drops into a gorge."
+
+[[area.spot]]
+name = "Athabasca Glacier"
+at = [52.2201, -117.2241]
+minutes = 40
+see = "A tongue of the Columbia Icefield that comes down almost to the road."
+tag = "athabascaglacier"
+
+[[area.spot]]
+name = "Maligne Canyon"
+at = [52.9202, -118.0028]
+minutes = 40
+see = "A canyon only a few steps wide and up to 50 m deep, seen from its bridges."
+
+[[area.spot]]
+name = "Pyramid Lake"
+at = [52.9249, -118.0973]
+see = "Pyramid Mountain reflected in the lake, with a wooden bridge to a small island."
+when = "Sunrise, when the mountain turns red and the water is calm."
+tag = "pyramidlakejasper"
+
+[[area]]
+who = "Parks Canada"
+park = "Yoho National Park"
+in = "Parks Canada pass needed."
+proof = [["https://parks.canada.ca/pn-np/bc/yoho", "Yoho National Park"]]
+
+[[area.spot]]
+name = "Emerald Lake"
+at = [51.4398, -116.5397]
+image = "Emerald Lake - Yoho National Park.JPG"
+minutes = 30
+see = "A deep green lake with a lodge, a bridge and canoes."
+tag = "emeraldlakebc"
+
+[[area.spot]]
+name = "Takakkaw Falls"
+at = [51.4982, -116.4784]
+minutes = 30
+see = "One of the highest waterfalls in Canada, at the end of Yoho Valley Road."
+
+[[area.spot]]
+name = "Natural Bridge"
+at = [51.3817, -116.5303]
+see = "The Kicking Horse River squeezing through a hole it cut in the rock."
+tag = "naturalbridgeyoho"
+
+[[area]]
+who = "Parks Canada"
+park = "Waterton Lakes National Park"
+in = "Parks Canada pass: $12.25 an adult or $24.50 a car per day."
+proof = [["https://parks.canada.ca/pn-np/ab/waterton/visit/tarifs-fees", "24.50"]]
+
+[[area.spot]]
+name = "Prince of Wales Hotel"
+image = "Prince of Wales Hotel Waterton (8047361077).jpg"
+at = [49.0583, -113.9036]
+see = "A wooden hotel on a windy hill above Upper Waterton Lake."
+tag = "princeofwaleshotel"
+
+[[area]]
+who = "Destination Vancouver"
+proof = [["https://www.destinationvancouver.com/things-to-do/stanley-park", "Prospect Point"]]
+
+[[area.spot]]
+name = "Prospect Point"
+at = [49.3136, -123.1411]
+see = "The Lions Gate Bridge from the highest point of Stanley Park."
+tag = "prospectpoint"
+
+[[area]]
+who = "BC Parks"
+proof = [["https://bcparks.ca/shannon-falls-park/", "extremely slippery"]]
+
+[[area.spot]]
+name = "Shannon Falls"
+at = [49.6713, -123.1604]
+see = "A 335 m waterfall, a few minutes' walk from the Sea to Sky Highway."
+care = "Rocks and river edges can be extremely slippery. Stay on the trail and in the viewing area."
+
+[[area]]
+who = "BC Parks"
+in = "Free day-use pass needed in summer. In 2026 that was from May 11 to October 25, and the park also closed for some weeks."
+proof = [["https://bcparks.ca/reservations/day-use-passes/", "Day-use trail passes are required from May 11, 2026, to October 25, 2026"]]
+
+[[area.spot]]
+name = "Joffre Lakes"
+at = [50.3678, -122.4982]
+minutes = 30
+see = "Lower Joffre Lake, bright blue below the glacier, five minutes from the car park."
+tag = "joffrelakes"
+
+[[area]]
+who = "BC Parks"
+proof = [["https://bcparks.ca/wells-gray-park/", "Helmcken Falls"]]
+
+[[area.spot]]
+name = "Helmcken Falls"
+at = [51.9567, -120.1818]
+see = "A 141 m waterfall dropping into a round canyon, from a platform on the rim."
+in = "The road is open all year. In winter only some car parks are cleared of snow."
+
+[[area]]
+who = "Parks Canada"
+park = "Pacific Rim National Park Reserve"
+in = "Parks Canada pass: $12.25 an adult or $24.50 a car per day."
+care = "High tides, large waves and rolling logs are a danger on the beach."
+proof = [
+  ["https://parks.canada.ca/pn-np/bc/pacificrim/visit/tarifs-fees", "24.50"],
+  ["https://parks.canada.ca/pn-np/bc/pacificrim/securite-safety", "large waves and rolling logs"],
+]
+
+[[area.spot]]
+name = "Long Beach"
+at = [49.0718, -125.7672]
+minutes = 30
+see = "Surfers, driftwood and 16 km of open sand."
+when = "Sunset, over the ocean."
+tag = "longbeachtofino"
+
+[[area]]
+who = "Destination Osoyoos"
+proof = [["https://www.destinationosoyoos.com/spotted-lake/", "not permitted beyond the viewpoint"]]
+
+[[area.spot]]
+name = "Spotted Lake"
+at = [49.0786, -119.5611]
+see = "Hundreds of round pools of minerals, from the viewpoint on Highway 3."
+in = "Stay at the viewpoint. The lake belongs to the Okanagan Nation and is sacred to them."
+when = "Hot summer months, when the water dries up and the spots show."
+care = "Watch the traffic if you stop along the highway."
+tag = "spottedlake"
+
+[[area]]
+who = "Travel Yukon"
+proof = [["https://www.travelyukon.com/en/discover-yukon/regions-communities/watson-lake", "Forest"]]
+
+[[area.spot]]
+name = "Sign Post Forest"
+at = [60.06319, -128.71497]
+see = "Tens of thousands of town signs that travellers have put up since 1942."
+tag = "signpostforest"
+
+[[area]]
+who = "Yukon Sights and Sites"
+proof = [["https://sightsandsites.ca/south/site/emerald-lake", "marl"]]
+
+[[area.spot]]
+name = "Emerald Lake"
+at = [60.2676, -134.7449]
+see = "Bands of green and blue over white marl, from a pullout on the South Klondike Highway."
+when = "Midday sun brings out the colours."
+tag = "emeraldlakeyukon"
+
+[[area]]
+who = "Ontario Parks"
+proof = [["https://www.ontarioparks.ca/park/kakabekafalls", "40 metre high Kakabeka Falls"]]
+
+[[area.spot]]
+name = "Kakabeka Falls"
+at = [48.4025, -89.6249]
+see = "A 40 m waterfall close to the Trans-Canada Highway, with boardwalks on both sides."
+
+[[area]]
+who = "Niagara Parks"
+in = "Free to look at. The car park across the street is paid."
+proof = [["https://www.niagaraparks.com/visit/attractions/table-rock-centre/", "Falls Parking Lot"]]
+
+[[area.spot]]
+name = "Horseshoe Falls at Table Rock"
+at = [43.0794, -79.0782]
+minutes = 30
+see = "The edge of the biggest of the Niagara Falls, a few metres away."
+when = "Sunny mornings and afternoons often add a rainbow. The falls are lit after dark."
+tag = "horseshoefalls"
+
+[[area]]
+who = "City of Toronto"
+proof = [["https://www.toronto.ca/explore-enjoy/festivals-events/toronto-sign/", "TORONTO Sign"]]
+
+[[area.spot]]
+name = "Toronto Sign"
+image = "Toronto sign (34289773236).jpg"
+at = [43.6522, -79.3821]
+see = "The big letters in front of City Hall."
+when = "After dark, when the letters light up."
+tag = "torontosign"
+
+[[area]]
+who = "Parks Canada"
+park = "Bruce Peninsula National Park"
+in = "Parking must be reserved ahead."
+crowds = "Car parks are usually full by mid-morning. After that nobody is let in."
+proof = [
+  ["https://parks.canada.ca/pn-np/on/bruce/securite-safety", "mid-morning"],
+  ["https://parks.canada.ca/pn-np/on/bruce/activ/experiences/grotte-grotto/stationnement-parking", "reservation"],
+]
+
+[[area.spot]]
+name = "The Grotto"
+at = [45.2453, -81.5231]
+minutes = 90
+see = "A sea cave with clear blue water below the cliffs of Georgian Bay. The walk takes about 30 minutes each way."
+tag = "brucepeninsula"
+
+[[area]]
+who = "Québec Cité"
+proof = [["https://www.quebec-cite.com/en/what-to-do-quebec-city/dufferin-terrace", "most photographed hotel in the world"]]
+
+[[area.spot]]
+name = "Château Frontenac from Dufferin Terrace"
+image = "Château Frontenac, Québec, South view from Terasse Dufferin 20170414 1.jpg"
+at = [46.8128, -71.2045]
+minutes = 30
+see = "The hotel towers above the boardwalk and the St. Lawrence River."
+when = "Morning, when the sun is on the river side of the hotel."
+tag = "chateaufrontenac"
+
+[[area]]
+who = "Québec Cité"
+in = "Paid parking."
+proof = [["https://www.quebec-cite.com/en/businesses/parc-de-la-chute-montmorency", "suspended bridge"]]
+
+[[area.spot]]
+name = "Montmorency Falls"
+at = [46.8902, -71.1465]
+minutes = 40
+see = "An 83 m waterfall with a footbridge right over the top."
+tag = "chutemontmorency"
+
+[[area]]
+who = "Tourisme Gaspésie"
+proof = [["https://www.tourisme-gaspesie.com/en/discover/can-t-miss-experiences/perce-rock/", "strictly forbidden"]]
+
+[[area.spot]]
+name = "Percé Rock"
+image = "Rocher Percé – Percé, QC – (2018-07-19).jpg"
+at = [48.5214, -64.2133]
+minutes = 30
+see = "A giant rock with a hole, standing in the sea off the village of Percé."
+when = "Sunrise, when the first light colours the arch, or dusk."
+care = "Walking to the rock is strictly forbidden, also at low tide."
+tag = "rocherperce"
+
+[[area]]
+who = "Tourism Nova Scotia"
+in = "Free."
+crowds = "Busiest from 11 a.m. to 3 p.m. Come before 10 a.m. or later in the day."
+care = "Stay off the black rocks. They are slippery, and sudden waves can sweep people into the sea."
+proof = [["https://www.novascotia.com/places-to-go/regions/south-shore/peggys-cove", "extremely dangerous"]]
+
+[[area.spot]]
+name = "Peggy's Cove"
+at = [44.4925, -63.9175]
+minutes = 40
+see = "A red and white lighthouse on bare granite above the Atlantic."
+when = "Sunset, or early morning when it is quiet."
+tag = "peggyscove"
+
+[[area]]
+who = "Tourism Nova Scotia"
+crowds = "Busiest in summer, from late morning to mid-afternoon."
+proof = [["https://www.novascotia.com/places-to-go/regions/south-shore/lunenburg", "mid-afternoon"]]
+
+[[area.spot]]
+name = "Lunenburg Waterfront"
+image = "Lunenburg Waterfront 2 (38809003840).jpg"
+at = [44.3765, -64.3104]
+minutes = 30
+see = "A row of bright red and blue houses and old sailing ships."
+tag = "lunenburg"
+
+[[area]]
+who = "Mahone Bay"
+proof = [["https://www.mahonebay.com/", "most-photographed view"]]
+
+[[area.spot]]
+name = "Three Churches of Mahone Bay"
+at = [44.4505, -64.3805]
+see = "Three churches side by side, reflected in the bay."
+when = "A calm morning, for the reflection."
+tag = "mahonebay"
+
+[[area]]
+who = "Parks Canada"
+park = "Cape Breton Highlands National Park"
+in = "Parks Canada pass: $10.00 an adult or $19.50 a car per day."
+proof = [["https://parks.canada.ca/pn-np/ns/cbreton/visit/tarifs-fees", "19.50"]]
+
+[[area.spot]]
+name = "Skyline Trail"
+at = [46.7478, -60.9112]
+park_at = [46.7440, -60.8810]
+park_name = "the Skyline trailhead"
+minutes = 150
+see = "The Cabot Trail winding along the cliffs, from a boardwalk high above the sea. The walk is about 6.5 km return."
+in = "Park pass needed. From June 18 to October 24, 2027, parking must also be reserved."
+when = "Sunset, over the Gulf of St. Lawrence."
+tag = "skylinetrail"
+proof = [["https://parks.canada.ca/pn-np/ns/cbreton/activ/randonnee-hiking/skyline", "October 24"]]
+
+[[area.spot]]
+name = "Cap Rouge"
+at = [46.6990, -60.9500]
+see = "The Cabot Trail between red cliffs and the sea."
+when = "Late afternoon and sunset."
+tag = "cabottrail"
+
+[[area]]
+who = "Parks Canada"
+park = "Prince Edward Island National Park"
+in = "Parks Canada pass: $10.00 an adult or $19.50 a car per day in summer, half that in spring and fall."
+proof = [["https://parks.canada.ca/pn-np/pe/pei-ipe/visit/tarifs-fees", "19.50"]]
+
+[[area.spot]]
+name = "Cavendish Cliffs"
+image = "Prince edward island cavendish red cliffs.JPG"
+at = [46.4987, -63.3924]
+see = "Red sandstone cliffs above the Gulf of St. Lawrence."
+when = "Late afternoon, when the rock glows red."
+tag = "cavendishpei"
+
+[[area]]
+who = "Hopewell Rocks Provincial Park"
+in = "The park closes for the winter."
+proof = [["https://www.thehopewellrocks.ca/", "flowerpot rock"]]
+
+[[area.spot]]
+name = "Hopewell Rocks"
+image = "NB - Hopewell Rocks1.jpg"
+at = [45.8175, -64.5751]
+minutes = 90
+see = "Rock towers with trees on top, shaped by the highest tides in the world."
+when = "Low tide, to walk between the rocks on the sea floor. Look up the tide times first."
+tag = "hopewellrocks"
+
+[[area]]
+who = "Parks Canada"
+proof = [["https://parks.canada.ca/lhn-nhs/nl/spear", "Cape Spear"]]
+
+[[area.spot]]
+name = "Cape Spear"
+image = "Cape Spear Lighthouse, NL.JPG"
+at = [47.5237, -52.6212]
+minutes = 30
+see = "Two lighthouses at the most easterly point of North America."
+when = "Sunrise, the first in North America."
+tag = "capespear"
+
+[[area]]
+who = "Parks Canada"
+proof = [["https://parks.canada.ca/lhn-nhs/nl/signalhill", "Signal Hill"]]
+
+[[area.spot]]
+name = "Signal Hill"
+image = "Cabot Tower on Signal Hill in St. John's, Newfoundland.jpg"
+at = [47.5703, -52.6816]
+minutes = 30
+see = "Cabot Tower and the narrow entrance to St. John's harbour."
+tag = "signalhill"
+
+[[area]]
+who = "Parks Canada"
+park = "Gros Morne National Park"
+in = "Parks Canada pass needed."
+proof = [["https://parks.canada.ca/pn-np/nl/grosmorne/visit/tarifs-fees", "Gros Morne National Park"]]
+
+[[area.spot]]
+name = "Tablelands"
+image = "Tablelands - Gros Morne National Park.jpg"
+at = [49.4772, -57.9709]
+minutes = 30
+see = "A bare, rust-coloured mountain: rock from deep inside the Earth."
+tag = "tablelands"
+
+[[area]]
+who = "Newfoundland and Labrador Tourism"
+proof = [["https://www.newfoundlandlabrador.com/top-destinations/twillingate", "iceberg"]]
+
+[[area.spot]]
+name = "Long Point Lighthouse"
+at = [49.6885, -54.8007]
+minutes = 30
+see = "A lighthouse 90 m above Iceberg Alley, near Twillingate."
+when = "May and June, when icebergs drift by."
+tag = "twillingate"
+
+# --- Utah and Arizona --------------------------------------------------------
+
+[[area]]
+nps = "arch"
+crowds = "Very busy from March to October. Come before 8 a.m. or after 3 p.m."
+proof = [["https://www.nps.gov/arch/planyourvisit/hours.htm", "before 8 am or after 3 pm"]]
+
+[[area.spot]]
+name = "Delicate Arch"
+at = [38.7440, -109.4995]
+minutes = 150
+see = "Utah's most famous arch, at the end of a steep walk of about 5 km return."
+when = "Sunset."
+care = "No shade. In summer, avoid the trail between 10 a.m. and 5 p.m."
+proof = [["https://www.nps.gov/arch/planyourvisit/safety.htm", "between 10 am and 5 pm"]]
+
+[[area.spot]]
+name = "Balanced Rock"
+at = [38.7014, -109.5658]
+see = "A boulder as heavy as a ship on a thin neck of rock, right beside the road."
+when = "Late afternoon and sunset."
+tag = "balancedrock"
+
+[[area.spot]]
+name = "Double Arch"
+at = [38.6910, -109.5398]
+see = "Two huge arches that share one leg, five minutes from the car park."
+
+[[area.spot]]
+name = "Park Avenue"
+at = [38.6248, -109.5997]
+see = "Sheer red walls that look like a street of skyscrapers."
+when = "Early morning."
+tag = "archesnationalpark"
+
+[[area]]
+nps = "cany"
+care = "The mesa ends in sheer cliffs more than 300 m high."
+proof = [["https://www.nps.gov/cany/planyourvisit/islandinthesky.htm", "sheer sandstone cliffs over 1,000 feet"]]
+
+[[area.spot]]
+name = "Mesa Arch"
+at = [38.3881, -109.8636]
+minutes = 40
+see = "An arch on the edge of a cliff, with canyons and mountains behind it."
+when = "Sunrise, when the underside of the arch glows orange."
+
+[[area.spot]]
+name = "Green River Overlook"
+at = [38.3783, -109.8883]
+see = "The Green River far below in a maze of canyons."
+when = "Late afternoon and sunset."
+
+[[area.spot]]
+name = "Grand View Point"
+at = [38.3103, -109.8569]
+see = "The widest view over Canyonlands, at the end of the road."
+tag = "canyonlands"
+
+[[area]]
+who = "Utah State Parks"
+in = "State park day-use fee."
+proof = [["https://stateparks.utah.gov/parks/dead-horse/", "day-use fees"]]
+
+[[area.spot]]
+name = "Dead Horse Point"
+at = [38.4695, -109.7399]
+see = "The Colorado River turning back on itself, 600 m below."
+when = "Sunrise and sunset. The park closes at 10 p.m."
+tag = "deadhorsepoint"
+
+[[area]]
+who = "Utah State Parks"
+in = "State park day-use fee."
+crowds = "Very busy on weekends and in spring break. Come in the morning or late in the afternoon."
+proof = [["https://stateparks.utah.gov/parks/goblin-valley/", "exceptionally busy on weekends"]]
+
+[[area.spot]]
+name = "Goblin Valley"
+at = [38.5635, -110.7019]
+minutes = 40
+see = "Thousands of mushroom-shaped rocks that you can walk between."
+when = "Late afternoon, for long shadows."
+
+[[area]]
+nps = "brca"
+care = "The edges are crumbly. Stay on the trails."
+proof = [["https://www.nps.gov/brca/planyourvisit/safety.htm", "crumbly cliffs"]]
+
+[[area.spot]]
+name = "Sunset Point"
+at = [37.6228, -112.1661]
+see = "Thousands of orange stone pillars, and Thor's Hammer close by."
+when = "Early morning. In spite of its name, the rocks are in shadow at sunset."
+tag = "brycecanyon"
+
+[[area.spot]]
+name = "Inspiration Point"
+at = [37.6143, -112.1697]
+see = "The whole Bryce Amphitheater from three levels."
+when = "Early morning."
+tag = "brycecanyon"
+
+[[area.spot]]
+name = "Bryce Point"
+at = [37.6048, -112.1575]
+see = "The amphitheater from its south end."
+when = "Sunrise."
+tag = "brycepoint"
+
+[[area]]
+nps = "zion"
+crowds = "Car parks often fill early in the day."
+care = "Stay back from cliff edges. Loose sand on the rock is very slippery."
+proof = [
+  ["https://www.nps.gov/zion/planyourvisit/zion-canyon-shuttle-system.htm", "often fill early in the day"],
+  ["https://www.nps.gov/zion/planyourvisit/safety.htm", "Stay back from cliff edges"],
+]
+
+[[area.spot]]
+name = "The Watchman from Canyon Junction"
+image = "Watchman and Virgin River.jpg"
+at = [37.2183, -112.9741]
+see = "The Virgin River leading to a red peak."
+when = "Late afternoon and sunset, when the peak turns red."
+tag = "watchmanzion"
+
+[[area.spot]]
+name = "Canyon Overlook"
+at = [37.2133, -112.9451]
+minutes = 60
+see = "All of lower Zion Canyon, after a walk of 1.6 km return from the tunnel."
+tag = "canyonoverlooktrail"
+
+[[area]]
+nps = "care"
+proof = [["https://www.nps.gov/care/planyourvisit/scenicdrive.htm", "Capitol Reef"]]
+
+[[area.spot]]
+name = "Gifford Barn"
+image = "Care gifford barn 20090417143419.jpg"
+at = [38.2880, -111.2410]
+see = "A pioneer barn below red cliffs in Fruita."
+when = "Late afternoon, when the cliffs glow."
+tag = "capitolreef"
+
+[[area.spot]]
+name = "Sunset Point"
+at = [38.3064, -111.2960]
+minutes = 30
+see = "The long red wall of Capitol Reef, a short walk from the Goosenecks car park."
+when = "Sunset."
+tag = "capitolreef"
+
+[[area]]
+who = "Utah State Parks"
+proof = [["https://stateparks.utah.gov/parks/goosenecks/", "entrenched river meander"]]
+
+[[area.spot]]
+name = "Goosenecks of the San Juan"
+at = [37.1744, -109.9274]
+see = "A river that winds more than 10 km to move forward 2.5 km."
+tag = "goosenecksstatepark"
+
+[[area]]
+who = "Visit Utah"
+proof = [["https://visitutah.com/articles/selfie-at-forrest-gump-point", "injuries and fatalities"]]
+
+[[area.spot]]
+name = "Forrest Gump Point"
+at = [37.1010, -109.9917]
+see = "A straight road that runs down to the towers of Monument Valley."
+when = "Sunrise lights the rocks. At sunset they are in front of the sun."
+care = "Do not take photos from the middle of the road. People have been hurt and killed by traffic here."
+
+[[area]]
+who = "US Bureau of Land Management"
+in = "Free. Cars may not drive on the salt in spring, when it is wet."
+proof = [
+  ["https://www.blm.gov/visit/bonneville-salt-flats", "seasonal closure during the spring"],
+  ["https://www.blm.gov/visit/bonneville-salt-flats", "No fee for day-use"],
+]
+
+[[area.spot]]
+name = "Bonneville Salt Flats"
+at = [40.7408, -113.8522]
+see = "Flat white salt to the horizon, next to Interstate 80."
+when = "Sunrise and sunset. After rain, thin water mirrors the sky."
+tag = "bonnevillesaltflats"
+
+[[area]]
+who = "Navajo Nation Parks"
+in = "US$10 a person and US$15 a car per day. In winter the last entry is at 2:30 p.m. Closed on major holidays."
+proof = [
+  ["https://navajonationparks.org/tribal-parks/monument-valley/", "$10 per person"],
+  ["https://navajonationparks.org/tribal-parks/monument-valley/", "last entry at 2:30PM"],
+]
+
+[[area.spot]]
+name = "Monument Valley"
+at = [36.9826, -110.1118]
+minutes = 40
+see = "The Mittens and Merrick Butte, from the visitor centre."
+when = "Sunset, when the buttes glow red. At sunrise they are dark shapes against the sky."
+tag = "monumentvalley"
+
+[[area]]
+nps = "grca"
+proof = [["https://www.nps.gov/grca/planyourvisit/fees.htm", "Grand Canyon"]]
+
+[[area.spot]]
+name = "Mather Point"
+at = [36.0603, -112.1081]
+minutes = 30
+see = "The first big view of the canyon, close to the main visitor centre."
+when = "Sunrise and sunset."
+tag = "matherpoint"
+
+[[area.spot]]
+name = "Yavapai Point"
+at = [36.0658, -112.1177]
+see = "The Colorado River and Phantom Ranch at the bottom of the canyon."
+when = "Sunrise and sunset."
+tag = "yavapaipoint"
+
+[[area.spot]]
+name = "Hopi Point"
+at = [36.0741, -112.1550]
+minutes = 60
+see = "A view far to the east and west, with five stretches of the river."
+in = "From March 1 to November 30, only by the free red shuttle bus. Park pass needed."
+when = "Sunset and sunrise."
+crowds = "One of the most popular places for sunset."
+park_at = [36.0570, -112.1437]
+park_name = "Hermit Road Transfer"
+proof = [["https://www.nps.gov/grca/planyourvisit/hermit-road.htm", "closed to private vehicles between March 1 and November 30"]]
+
+[[area.spot]]
+name = "Desert View Watchtower"
+at = [36.0437, -111.8260]
+minutes = 30
+see = "A stone tower from 1932 on the rim, with the river below."
+when = "Late afternoon and sunset."
+tag = "desertviewwatchtower"
+proof = [["https://www.nps.gov/grca/planyourvisit/desert-view-drive.htm", "Desert View"]]
+
+[[area]]
+who = "City of Page"
+in = "Parking is US$10 a car. US park passes are not accepted."
+care = "There is a railing at the platform only, not along the rim."
+proof = [
+  ["https://www.cityofpage.org/hsb", "any car, truck, or RV"],
+  ["https://www.nps.gov/glca/planyourvisit/horseshoe-bend.htm", "but not along the trail"],
+]
+
+[[area.spot]]
+name = "Horseshoe Bend"
+at = [36.8792, -111.5104]
+minutes = 60
+see = "The Colorado River curving around a rock 300 m below. The walk is 2.4 km return."
+when = "Late morning to midday, when the river is out of the shadow."
+tag = "horseshoebend"
+park_at = [36.8761, -111.5021]
+park_name = "Horseshoe Bend parking"
+
+[[area]]
+nps = "pefo"
+proof = [["https://www.nps.gov/pefo/planyourvisit/fees.htm", "Petrified Forest"]]
+
+[[area.spot]]
+name = "Painted Desert at Kachina Point"
+image = "View near Painted Desert Inn NHL 04.jpg"
+at = [35.0836, -109.7884]
+see = "Red, pink and grey hills behind the Painted Desert Inn."
+when = "Late afternoon."
+tag = "painteddesert"
+
+[[area.spot]]
+name = "Blue Mesa"
+at = [34.9372, -109.7599]
+minutes = 30
+see = "Blue and purple striped hills with pieces of petrified wood."
+when = "Soft light on a cloudy day or near sunset."
+tag = "bluemesa"
+
+[[area]]
+who = "Standin' on the Corner Foundation"
+in = "Free."
+proof = [["https://www.standinonthecorner.com/", "corner"]]
+
+[[area.spot]]
+name = "Standin' on the Corner"
+at = [35.0224, -110.6961]
+see = "The corner in Winslow from the Eagles song, with a statue and a flatbed Ford."
+tag = "standinonthecorner"
+
+# --- New Mexico, Nevada and Texas ---------------------------------------------
+
+[[area]]
+nps = "whsa"
+care = "Very hot in summer, with water only at the visitor centre. The park and Highway 70 also close at times for missile tests."
+proof = [
+  ["https://www.nps.gov/whsa/planyourvisit/hours.htm", "missile"],
+  ["https://www.nps.gov/whsa/planyourvisit/safety.htm", "Water is only available at the visitor center"],
+]
+
+[[area.spot]]
+name = "White Sands"
+at = [32.8226, -106.2773]
+minutes = 40
+see = "Waves of snow-white gypsum dunes."
+when = "The hour before sunset, for shadows and colour."
+tag = "whitesands"
+
+[[area]]
+who = "Seven Magic Mountains"
+in = "Free."
+proof = [["https://sevenmagicmountains.com/", "Seven Magic Mountains"]]
+
+[[area.spot]]
+name = "Seven Magic Mountains"
+at = [35.8384, -115.2708]
+see = "Towers of boulders in neon colours in the desert south of Las Vegas."
+
+[[area]]
+who = "Nevada State Parks"
+in = "US$15 a car, or US$10 with Nevada plates. Open from sunrise to sunset."
+care = "Many trails are closed from May 15 to September 30 because of the heat. The whole park closes from December 1 to 14."
+proof = [
+  ["https://parks.nv.gov/parks/valley-of-fire", "May 15 - September 30"],
+  ["https://parks.nv.gov/parks/valley-of-fire", "Non-NV Vehicles: $15.00 per vehicle"],
+  ["https://parks.nv.gov/parks/valley-of-fire", "December 1 through December 14"],
+]
+
+[[area.spot]]
+name = "Valley of Fire"
+image = "Road in Valley of Fire.jpg"
+at = [36.4830, -114.5223]
+minutes = 30
+see = "Bright red and striped sandstone along a winding road."
+when = "The first and last hour of the day."
+tag = "valleyoffire"
+
+[[area]]
+who = "US Bureau of Reclamation"
+in = "The dam is open from 5 a.m. to 9 p.m. Cars go through a security check."
+care = "Cars may not stop on the dam. Use the car parks."
+proof = [["https://www.usbr.gov/lc/hooverdam/service/", "prohibited from stopping on top of the dam"]]
+
+[[area.spot]]
+name = "Hoover Dam"
+image = "Hoover Dam, Nevada.jpg"
+at = [36.0159, -114.7380]
+minutes = 40
+see = "The curved dam in Black Canyon, with the high bridge behind it."
+tag = "hooverdam"
+
+[[area]]
+nps = "bibe"
+proof = [["https://www.nps.gov/bibe/planyourvisit/ross-maxwell-scenic-drive.htm", "Santa Elena Canyon"]]
+
+[[area.spot]]
+name = "Santa Elena Canyon"
+at = [29.1657, -103.6114]
+minutes = 30
+see = "The Rio Grande coming out of a gap between cliffs 450 m high."
+when = "Sunrise and early morning."
+tag = "santaelenacanyon"
+
+[[area]]
+who = "Ballroom Marfa"
+in = "Free, right beside US 90. The door is always locked: look through the window."
+proof = [["https://www.ballroommarfa.org/prada-marfa/", "the door is always locked"]]
+
+[[area.spot]]
+name = "Prada Marfa"
+at = [30.6035, -104.5184]
+see = "A Prada shop that never opens, alone in the desert."
+tag = "pradamarfa"
+
+# --- California ----------------------------------------------------------------
+
+[[area]]
+nps = "yose"
+crowds = "Traffic is worst on weekends and holidays. Come early, on a weekday."
+care = "Use a turnout and pull completely off the road for photos."
+proof = [
+  ["https://www.nps.gov/yose/planyourvisit/traffic.htm", "Arrive early and stay late"],
+  ["https://www.nps.gov/yose/planyourvisit/safety.htm", "Use turnouts to pull completely out of the road to take photos"],
+]
+
+[[area.spot]]
+name = "Tunnel View"
+at = [37.7156, -119.6769]
+see = "El Capitan, Bridalveil Fall and Half Dome in one picture."
+when = "Late afternoon to sunset. The waterfall is strongest in spring."
+tag = "tunnelview"
+
+[[area.spot]]
+name = "Valley View"
+at = [37.7172, -119.6618]
+see = "El Capitan mirrored in the Merced River."
+when = "Late afternoon and sunset."
+tag = "yosemitevalley"
+
+[[area.spot]]
+name = "Glacier Point"
+at = [37.7302, -119.5732]
+minutes = 40
+see = "Half Dome and the whole valley from 975 m above it."
+in = "The road is open from about late May to October or November. Park pass needed."
+when = "Late afternoon and sunset."
+crowds = "When the car park is full between 10 a.m. and 4:30 p.m., you have to take a free shuttle from Badger Pass."
+tag = "glacierpoint"
+proof = [["https://www.nps.gov/yose/planyourvisit/glacierpoint.htm", "late May through October or November"]]
+
+[[area.spot]]
+name = "Olmsted Point"
+at = [37.8107, -119.4854]
+see = "The back of Half Dome across bare granite, on Tioga Road."
+tag = "olmstedpoint"
+
+[[area]]
+who = "California State Parks"
+in = "The overlook, car park and toilets close on January 4, 2027 for bridge repairs. Check that they are open again before you go."
+proof = [["https://www.parks.ca.gov/?page_id=578", "McWay Falls Trail Overlook"]]
+
+[[area.spot]]
+name = "McWay Falls"
+at = [36.1593, -121.6722]
+minutes = 25
+see = "A 24 m waterfall that drops onto a hidden beach."
+when = "Late morning to afternoon."
+tag = "mcwayfalls"
+
+[[area]]
+nps = "goga"
+proof = [["https://www.nps.gov/goga/planyourvisit/fees.htm", "Golden Gate National Recreation Area does not charge entrance fees"]]
+
+[[area.spot]]
+name = "Golden Gate Bridge from Battery Spencer"
+image = "Golden Gate Bridge from Battery Spencer.jpg"
+at = [37.8277, -122.4817]
+minutes = 25
+see = "The bridge from just above its north tower, with San Francisco behind."
+in = "Free."
+when = "Late afternoon and just after sunset. In summer fog often covers the bridge."
+tag = "goldengatebridge"
+
+[[area]]
+nps = "pore"
+in = "Free."
+care = "Walking along the top of the bluffs is not allowed."
+proof = [["https://www.nps.gov/pore/planyourvisit/lighthouse.htm", "Hiking along the bluff tops is prohibited"]]
+
+[[area.spot]]
+name = "Point Reyes Lighthouse"
+at = [37.9961, -123.0225]
+minutes = 45
+see = "A small lighthouse at the bottom of a long stairway above the ocean."
+tag = "pointreyeslighthouse"
+
+[[area]]
+who = "Friends of the Elephant Seal"
+in = "Free. No reservation needed."
+proof = [["https://elephantseal.org/", "no fees or reservations required"]]
+
+[[area.spot]]
+name = "Elephant Seal Vista Point"
+image = "Northern Elephant Seals (M. angustirostris) at sunrise early light at Piedras Blancas, San Simeon, CA.jpg"
+at = [35.6630, -121.2578]
+see = "Hundreds of elephant seals on the beach beside Highway 1."
+when = "Late December to February, when the pups are born. There are seals all year."
+tag = "elephantseals"
+
+[[area]]
+who = "California State Parks"
+care = "Climbing the rock is not allowed."
+proof = [["https://www.parks.ca.gov/?page_id=594", "Climbing this landmark is prohibited"]]
+
+[[area.spot]]
+name = "Morro Rock"
+image = "Morro Rock 2012.jpg"
+at = [35.3701, -120.8645]
+see = "A 177 m volcanic rock at the entrance to the harbour, often with sea otters."
+when = "Sunset."
+tag = "morrorock"
+
+[[area]]
+nps = "deva"
+care = "Extreme heat in summer. Drink at least 4 litres of water a day."
+proof = [["https://www.nps.gov/deva/planyourvisit/safety.htm", "at least one gallon a day"]]
+
+[[area.spot]]
+name = "Zabriskie Point"
+at = [36.4203, -116.8121]
+see = "Golden, folded badlands, a short walk up from the car park."
+when = "Sunrise."
+tag = "zabriskiepoint"
+
+[[area.spot]]
+name = "Badwater Basin"
+at = [36.2300, -116.7676]
+minutes = 30
+see = "Salt patterns at the lowest point in North America, 86 m below sea level."
+when = "Early morning or sunset, when it is cooler."
+tag = "badwaterbasin"
+
+[[area.spot]]
+name = "Dantes View"
+image = "Badwater Basin from Dante's View Overlook.JPG"
+at = [36.2206, -116.7266]
+see = "All of Death Valley from 1,670 m, much cooler than the valley."
+when = "Sunrise and early morning."
+tag = "dantesview"
+
+[[area.spot]]
+name = "Mesquite Flat Sand Dunes"
+at = [36.6073, -117.1150]
+minutes = 30
+see = "Rippled dunes close to Stovepipe Wells."
+when = "Sunrise and sunset, for long shadows."
+tag = "mesquiteflatsanddunes"
+
+[[area.spot]]
+name = "Artists Palette"
+at = [36.3636, -116.8027]
+see = "Green, pink and purple hills on a one-way loop road."
+when = "Late afternoon."
+tag = "artistspalette"
+
+[[area]]
+nps = "jotr"
+proof = [["https://www.nps.gov/jotr/planyourvisit/fees.htm", "Joshua Tree National Park"]]
+
+[[area.spot]]
+name = "Keys View"
+at = [33.9266, -116.1875]
+see = "The Coachella Valley and the San Andreas Fault from a ridge."
+when = "Sunset."
+tag = "keysview"
+
+[[area.spot]]
+name = "Skull Rock"
+at = [33.9980, -116.0598]
+see = "A boulder with two hollow eyes, right beside the road."
+tag = "skullrock"
+
+[[area]]
+nps = "seki"
+proof = [["https://www.nps.gov/seki/planyourvisit/fees.htm", "Sequoia"]]
+
+[[area.spot]]
+name = "General Sherman Tree"
+at = [36.5813, -118.7511]
+minutes = 45
+see = "The largest tree on Earth by volume. Put a person in the picture for scale."
+tag = "generalshermantree"
+
+[[area]]
+who = "US Bureau of Land Management"
+in = "Flying a drone needs a permit."
+proof = [["https://www.blm.gov/visit/alabama-hills", "drone use permit"]]
+
+[[area.spot]]
+name = "Mobius Arch"
+at = [36.6129, -118.1249]
+minutes = 40
+see = "Mount Whitney framed by a rock arch, after a walk of about 1 km return."
+when = "Sunrise, when the first light hits the mountains."
+tag = "mobiusarch"
+
+[[area]]
+who = "California State Parks"
+in = "Parking fee. Open from sunrise to sunset."
+crowds = "In high season the Vikingsholm car park closes when it is full."
+proof = [["https://www.parks.ca.gov/?page_id=506", "closed and gated when it is full"]]
+
+[[area.spot]]
+name = "Emerald Bay"
+at = [38.9541, -120.1100]
+see = "A green bay of Lake Tahoe with its only island."
+when = "Morning."
+tag = "emeraldbay"
+
+[[area]]
+who = "Nevada State Parks"
+in = "US$15 a car, or US$10 with Nevada plates. From May 15 to September 30, cars that enter from 8 to 10 a.m. need a reservation."
+proof = [["https://parks.nv.gov/parks/sand-harbor", "May 15 through September 30"]]
+
+[[area.spot]]
+name = "Sand Harbor"
+at = [39.1985, -119.9324]
+minutes = 30
+see = "Round boulders in the clear water of Lake Tahoe."
+when = "Early morning, before the wind and the boats."
+tag = "sandharbor"
+
+[[area]]
+who = "California State Parks"
+in = "Small day-use fee. Open from sunrise to sunset."
+proof = [["https://www.parks.ca.gov/?page_id=514", "Mono Lake Tufa"]]
+
+[[area.spot]]
+name = "South Tufa, Mono Lake"
+at = [37.9432, -119.0284]
+minutes = 40
+see = "Knobbly limestone towers standing in a salt lake."
+when = "Sunrise and sunset."
+tag = "monolake"
+
+[[area]]
+who = "City of San Diego"
+proof = [["https://www.sandiego.gov/lifeguards/beaches/cove", "one of the most photographed beaches in Southern California"]]
+
+[[area.spot]]
+name = "La Jolla Cove"
+image = "La Jolla Cove from the south.JPG"
+at = [32.8504, -117.2731]
+minutes = 30
+see = "A tiny beach between cliffs, with sea lions close by."
+tag = "lajollacove"
+
+[[area]]
+who = "Griffith Observatory"
+in = "Free. Parking close to the building is paid."
+crowds = "Busiest on weekends, in summer, on holidays and at sunset."
+proof = [["https://griffithobservatory.org/visit/", "at sunset"]]
+
+[[area.spot]]
+name = "Griffith Observatory"
+image = "Griffith Observatory Los Angeles 2019.jpg"
+at = [34.1186, -118.3005]
+minutes = 40
+see = "The domes above Los Angeles, with the Hollywood Sign on the next hill."
+when = "Sunset, when the city lights come on."
+tag = "griffithobservatory"
+
+[[area]]
+who = "Los Angeles Parks"
+in = "Free. Open from sunrise to sunset."
+proof = [["https://www.laparks.org/park/lake-hollywood", "Sunrise to Sunset"]]
+
+[[area.spot]]
+name = "Hollywood Sign from Lake Hollywood Park"
+image = "Hollywood Sign, Santa Monica Mountains3.jpg"
+at = [34.1258, -118.3258]
+see = "The Hollywood Sign from a lawn below it."
+when = "Morning to early afternoon."
+tag = "hollywoodsign"
+
+[[area]]
+who = "Santa Monica Pier"
+in = "Free to walk on."
+proof = [["https://www.santamonicapier.org/", "one of the most photographed locations in the world"]]
+
+[[area.spot]]
+name = "Santa Monica Pier"
+image = "Santa Monica Pier 2.jpg"
+at = [34.0089, -118.4973]
+minutes = 40
+see = "The Ferris wheel over the ocean, at the end of Route 66."
+when = "Sunset, and after dark when the wheel lights up."
+tag = "santamonicapier"
+
+# --- Oregon and Washington --------------------------------------------------------
+
+[[area]]
+who = "MultnomahFalls.com"
+in = "The falls are free. In the busiest months, parking off Interstate 84 needs a timed permit."
+crowds = "The most popular place in Oregon, with only about 200 parking places."
+proof = [
+  ["https://www.multnomahfalls.com/", "permit is required to visit Multnomah Falls during the busiest months"],
+  ["https://www.multnomahfalls.com/", "just 200 parking spots"],
+]
+
+[[area.spot]]
+name = "Multnomah Falls"
+at = [45.5770, -122.1167]
+minutes = 40
+see = "A 189 m waterfall in two steps, with a stone bridge between them."
+when = "Morning, before the crowds."
+tag = "multnomahfalls"
+
+[[area]]
+who = "Oregon State Parks"
+in = "Day-use parking permit: US$10 a day, or US$12 with plates from outside Oregon."
+proof = [
+  ["https://stateparks.oregon.gov/index.cfm?do=park.profile&parkId=108", "Day-use parking permit required"],
+  ["https://stateparks.oregon.gov/index.cfm?do=visit.day-use", "$12 per day for non-residents"],
+]
+
+[[area.spot]]
+name = "Vista House at Crown Point"
+image = "Vista House Columbia River Gorge.jpg"
+at = [45.5396, -122.2445]
+see = "A round stone house on a cliff above the Columbia River Gorge."
+care = "Very windy. The house closes when the wind is above 50 mph (80 km/h)."
+tag = "vistahouse"
+
+[[area]]
+who = "Oregon State Parks"
+in = "Day-use parking permit: US$10 a day, or US$12 with plates from outside Oregon."
+proof = [
+  ["https://stateparks.oregon.gov/park_124.php", "Day-use parking permit required"],
+  ["https://stateparks.oregon.gov/index.cfm?do=visit.day-use", "$12 per day for non-residents"],
+]
+
+[[area.spot]]
+name = "Heceta Head Lighthouse"
+at = [44.1374, -124.1278]
+minutes = 40
+see = "A white lighthouse on a cliff, 800 m on foot from the car park."
+tag = "hecetaheadlighthouse"
+
+[[area]]
+who = "US Bureau of Land Management"
+in = "US$7 a car, valid for 3 days. Open from 8 a.m. to sunset."
+proof = [["https://www.blm.gov/visit/yaquina-head-outstanding-natural-area", "$7 for a 3-day pass"]]
+
+[[area.spot]]
+name = "Yaquina Head Lighthouse"
+image = "Yaquina Head Lighthouse from Cobble Beach.jpg"
+at = [44.6758, -124.0780]
+minutes = 30
+see = "Oregon's tallest lighthouse on a black lava headland."
+when = "Low tide, to see the tide pools as well."
+tag = "yaquinahead"
+
+[[area]]
+who = "Cannon Beach"
+care = "At the highest tides there is little or no beach left to walk on."
+proof = [["https://www.cannonbeach.org/explore/", "little to no beach"]]
+
+[[area.spot]]
+name = "Haystack Rock"
+image = "Cannon Beach October 2019 001.jpg"
+at = [45.8836, -123.9665]
+minutes = 40
+see = "A 72 m rock standing on the sand of Cannon Beach."
+when = "Sunset, at low tide."
+tag = "haystackrock"
+
+[[area]]
+who = "Travel Oregon"
+proof = [["https://traveloregon.com/things-to-do/destinations/parks-forests-wildlife-areas/face-rock-state-scenic-viewpoint/", "Face Rock"]]
+
+[[area.spot]]
+name = "Face Rock"
+at = [43.1053, -124.4347]
+see = "Sea stacks on Bandon Beach. One looks like a face turned to the sky."
+when = "Sunset, at low tide."
+tag = "bandonbeach"
+
+[[area]]
+nps = "crla"
+proof = [["https://www.nps.gov/crla/planyourvisit/hours.htm", "closed seasonally due to snow"]]
+in_more = "Many roads close for snow, and nobody knows the opening day in advance."
+
+[[area.spot]]
+name = "Watchman Overlook"
+image = "Crater Lake from Watchman Lookout.jpg"
+at = [42.9459, -122.1689]
+see = "Wizard Island in the deep blue of Crater Lake."
+when = "July to September. Morning gives the best light on the island."
+tag = "craterlake"
+
+[[area.spot]]
+name = "Discovery Point"
+image = "View from Discovery Point (4106191084).jpg"
+at = [42.9113, -122.1474]
+see = "Crater Lake from the rim, close to the village."
+tag = "craterlake"
+
+[[area]]
+who = "Oregon State Parks"
+in = "Day-use parking permit: US$10 a day, or US$12 with plates from outside Oregon. Open from dawn to dusk."
+proof = [
+  ["https://stateparks.oregon.gov/index.cfm?do=park.profile&parkId=36", "Smith Rock State Park"],
+  ["https://stateparks.oregon.gov/index.cfm?do=visit.day-use", "$12 per day for non-residents"],
+]
+
+[[area.spot]]
+name = "Smith Rock"
+image = "Smith Rock in the Afternoon.jpg"
+at = [44.3693, -121.1384]
+minutes = 30
+see = "Orange cliffs above a bend in the Crooked River."
+when = "Sunrise and early morning."
+tag = "smithrock"
+
+[[area]]
+nps = "joda"
+care = "Heat is the biggest danger here. Take water."
+proof = [["https://www.nps.gov/joda/planyourvisit/safety.htm", "Heat exposure"]]
+
+[[area.spot]]
+name = "Painted Hills"
+at = [44.6474, -120.2659]
+minutes = 40
+see = "Hills striped in red, gold and black."
+when = "Late afternoon. The colours are deepest after rain."
+tag = "paintedhills"
+
+[[area]]
+nps = "mora"
+proof = [["https://www.nps.gov/mora/planyourvisit/fees.htm", "Mount Rainier"]]
+
+[[area.spot]]
+name = "Reflection Lakes"
+at = [46.7685, -121.7295]
+see = "Mount Rainier mirrored in a small lake beside the road."
+when = "Sunrise, before the wind."
+tag = "reflectionlakes"
+
+[[area.spot]]
+name = "Myrtle Falls"
+image = "Myrtle Falls 02.jpg"
+at = [46.7912, -121.7326]
+minutes = 40
+see = "A waterfall with Mount Rainier right above it, a short walk from Paradise."
+when = "Late July and August, when the wildflowers bloom."
+tag = "myrtlefalls"
+
+[[area]]
+who = "Snoqualmie Falls"
+in = "Free. Park across the street for nothing, or close by for US$7 an hour. Open from sunrise to sunset."
+proof = [["https://www.snoqualmiefalls.com/", "$7 per hour"]]
+
+[[area.spot]]
+name = "Snoqualmie Falls"
+image = "Snoqualmie Falls and Rainbow.JPG"
+at = [47.5426, -121.8379]
+minutes = 25
+see = "An 82 m waterfall next to the lodge from Twin Peaks."
+tag = "snoqualmiefalls"
+
+[[area]]
+nps = "olym"
+care = "Check the tide first. Some places cannot be passed at high tide."
+proof = [["https://www.nps.gov/olym/planyourvisit/visiting-kalaloch-and-ruby-beach.htm", "impassable during high tides"]]
+
+[[area.spot]]
+name = "Ruby Beach"
+at = [47.7111, -124.4158]
+minutes = 40
+see = "Sea stacks, driftwood and a creek running into the Pacific."
+when = "Sunset, at low tide."
+tag = "rubybeach"
+
+[[area.spot]]
+name = "Hurricane Ridge"
+image = "Hurricane Ridge - Olympic National Park, Washington.jpg"
+at = [47.9693, -123.4983]
+minutes = 30
+see = "The snowy Olympic Mountains from a meadow at 1,600 m."
+care = "The road can close at any time because of the weather. In winter it is planned to open from Friday to Sunday only."
+when = "A clear day. Sunrise and sunset are the best."
+tag = "hurricaneridge"
+proof = [["https://www.nps.gov/olym/planyourvisit/visiting-hurricane-ridge.htm", "closed at any time due to weather"]]
+
+[[area]]
+who = "Washington State Parks"
+in = "Discover Pass: US$10 a day. No trailers or RVs."
+crowds = "Very few parking places. Expect a long wait on weekends and holidays."
+care = "All trails into the canyon are closed for good. Stay in the viewing area."
+proof = [
+  ["https://parks.wa.gov/find-parks/state-parks/palouse-falls-state-park-heritage-site", "permanently closed"],
+  ["https://parks.wa.gov/find-parks/state-parks/palouse-falls-state-park-heritage-site", "long waits"],
+]
+
+[[area.spot]]
+name = "Palouse Falls"
+at = [46.6642, -118.2250]
+minutes = 30
+see = "A 60 m waterfall in a round canyon in the middle of dry land."
+tag = "palousefalls"
+
+[[area]]
+who = "Washington State Parks"
+in = "Discover Pass: US$10 a day. Open from 8 a.m. to dusk."
+care = "The road is not cleared in winter."
+proof = [["https://parks.wa.gov/find-parks/state-parks/steptoe-butte-state-park-heritage-site", "the road is not maintained"]]
+
+[[area.spot]]
+name = "Steptoe Butte"
+at = [47.0324, -117.2969]
+minutes = 40
+see = "Rolling wheat fields in every direction from a lonely hill."
+when = "Early morning and late afternoon in May and June, when the fields are green."
+tag = "palouse"
+
+[[area]]
+who = "Washington State Parks"
+in = "Discover Pass: US$10 a day."
+proof = [["https://parks.wa.gov/find-parks/state-parks/deception-pass-state-park", "iconic bridges"]]
+
+[[area.spot]]
+name = "Deception Pass Bridge"
+at = [48.4075, -122.6448]
+see = "A steel bridge high above fast green water."
+when = "Sunset."
+tag = "deceptionpass"
+
+[[area]]
+who = "Seattle Parks"
+in = "Free."
+proof = [["https://www.seattle.gov/parks/allparks/kerry-park", "Space Needle"]]
+
+[[area.spot]]
+name = "Kerry Park"
+at = [47.62961, -122.35942]
+see = "The Space Needle, downtown Seattle and, on clear days, Mount Rainier."
+when = "Sunset and after dark."
+tag = "kerrypark"
+
+[[area]]
+nps = "noca"
+in = "Free. Highway 20 usually closes for snow from about early December to April or May."
+proof = [["https://www.nps.gov/noca/planyourvisit/road-conditions.htm", "usually re-opens in April or early May"]]
+
+[[area.spot]]
+name = "Diablo Lake Overlook"
+at = [48.7106, -121.0961]
+see = "A milky turquoise lake between the peaks of the North Cascades."
+when = "Sunny days from June to September."
+tag = "diablolake"
+
+# --- Rocky Mountains -------------------------------------------------------------------
+
+[[area]]
+who = "City of Twin Falls"
+in = "US$5 a car from March 1 until the fall."
+proof = [["https://www.tfid.org/309/Shoshone-Falls", "$5.00 per car"]]
+
+[[area.spot]]
+name = "Shoshone Falls"
+at = [42.5949, -114.4004]
+minutes = 30
+see = "The Niagara of the West, 65 m high."
+when = "Spring. Later in the year most of the water goes to farms."
+tag = "shoshonefalls"
+
+[[area]]
+nps = "glac"
+care = "Stay 100 yards (91 m) from bears and 25 yards (23 m) from other animals."
+proof = [["https://www.nps.gov/glac/planyourvisit/safety.htm", "within 100 yards (91 m) of bears"]]
+
+[[area.spot]]
+name = "Lake McDonald"
+at = [48.5288, -113.9932]
+see = "Coloured pebbles in clear water below the mountains, at Apgar."
+when = "Sunset, or a calm morning."
+tag = "lakemcdonald"
+
+[[area.spot]]
+name = "Logan Pass"
+at = [48.6960, -113.7178]
+minutes = 40
+see = "The top of Going-to-the-Sun Road, often with mountain goats."
+in = "The road is usually fully open by early July. Vehicles over 21 feet (6.4 m) are not allowed. Park pass needed."
+crowds = "Parking was limited to three hours in 2026."
+tag = "loganpass"
+proof = [
+  ["https://www.nps.gov/glac/planyourvisit/gtsrinfo.htm", "fully open by early July"],
+  ["https://www.nps.gov/glac/planyourvisit/gtsrinfo.htm", "longer than 21 feet"],
+  ["https://www.nps.gov/glac/planyourvisit/vehicle-reservations.htm", "three-hour"],
+]
+
+[[area.spot]]
+name = "Wild Goose Island"
+at = [48.6914, -113.5311]
+see = "A tiny island in Saint Mary Lake, with peaks all around."
+when = "Sunrise."
+tag = "wildgooseisland"
+
+[[area.spot]]
+name = "Swiftcurrent Lake"
+at = [48.7968, -113.6580]
+minutes = 30
+see = "Grinnell Point across the water from the Many Glacier Hotel."
+when = "Sunrise."
+tag = "manyglacier"
+
+[[area]]
+nps = "yell"
+care = "Stay on the boardwalks: the ground is thin and the water can kill. Stay 100 yards (91 m) from bears and wolves, 25 yards (23 m) from bison."
+proof = [
+  ["https://www.nps.gov/yell/planyourvisit/safety.htm", "Always walk on boardwalks"],
+  ["https://www.nps.gov/yell/planyourvisit/safety.htm", "at least 25 yards (23 m)"],
+  ["https://www.nps.gov/yell/planyourvisit/parkroads.htm", "closed to regular vehicles from early November to late-April"],
+]
+in_more = "Most roads are closed from early November to late April."
+
+[[area.spot]]
+name = "Grand Prismatic Spring"
+at = [44.5260, -110.8376]
+minutes = 40
+see = "The largest hot spring in the US, with rings of orange, yellow and blue."
+when = "Midday in summer. On cold mornings steam hides the colours."
+tag = "grandprismaticspring"
+
+[[area.spot]]
+name = "Old Faithful"
+image = "Yellowstone National Park (WY, USA), Old Faithful Geyser -- 2022 -- 2609.jpg"
+at = [44.4601, -110.8303]
+minutes = 60
+see = "The geyser that goes off about every hour and a half."
+tag = "oldfaithful"
+
+[[area.spot]]
+name = "Artist Point"
+at = [44.7211, -110.4794]
+minutes = 25
+see = "The Lower Falls at the end of the yellow Grand Canyon of the Yellowstone."
+when = "Morning, when the sun reaches the waterfall."
+tag = "artistpoint"
+
+[[area.spot]]
+name = "Mammoth Hot Springs"
+at = [44.9678, -110.7067]
+minutes = 40
+see = "White and orange steps of stone built by hot water."
+tag = "mammothhotsprings"
+
+[[area]]
+nps = "grte"
+proof = [["https://www.nps.gov/grte/planyourvisit/fees.htm", "Grand Teton"]]
+
+[[area.spot]]
+name = "Schwabacher Landing"
+at = [43.7136, -110.6719]
+minutes = 30
+see = "The Teton Range mirrored in a quiet arm of the Snake River."
+when = "Sunrise."
+tag = "schwabacherlanding"
+
+[[area.spot]]
+name = "Mormon Row"
+at = [43.6607, -110.6646]
+minutes = 25
+see = "Old wooden barns in front of the Tetons."
+when = "Sunrise and early morning."
+tag = "mormonrow"
+
+[[area.spot]]
+name = "Snake River Overlook"
+image = "Grand Teton from the Snake River Overlook.jpg"
+at = [43.7539, -110.6239]
+see = "The bend in the river from Ansel Adams' famous photo."
+when = "Sunrise and early morning."
+tag = "snakeriveroverlook"
+
+[[area.spot]]
+name = "Oxbow Bend"
+at = [43.8660, -110.5479]
+see = "Mount Moran reflected in a slow bend of the river."
+when = "Sunrise. The trees are golden in late September."
+tag = "oxbowbend"
+
+[[area]]
+nps = "deto"
+proof = [["https://www.nps.gov/deto/planyourvisit/fees.htm", "Devils Tower"]]
+
+[[area.spot]]
+name = "Devils Tower"
+image = "View from Wyoming State Highway 24, Devils Tower, WY.jpg"
+at = [44.5890, -104.7139]
+minutes = 40
+see = "A tower of stone columns that rises 264 m above its base."
+tag = "devilstower"
+
+[[area]]
+who = "Visit Maroon Bells"
+in = "From late May to October, reserve a parking place or the shuttle. The road is closed all winter."
+proof = [
+  ["https://www.visitmaroonbells.com/", "Parking"],
+  ["https://aspenchamber.org/plan-trip/trip-highlights/maroon-bells/reservations", "reservations are required May-October"],
+]
+
+[[area.spot]]
+name = "Maroon Bells"
+at = [39.0983, -106.9423]
+minutes = 40
+see = "Two red peaks mirrored in Maroon Lake."
+when = "Sunrise. The aspens turn gold in late September."
+tag = "maroonbells"
+
+[[area]]
+who = "Garden of the Gods"
+in = "Free."
+proof = [["https://gardenofgods.com/visit/", "visitor center is free"]]
+
+[[area.spot]]
+name = "Garden of the Gods"
+at = [38.8781, -104.8806]
+minutes = 30
+see = "Red rock fins with Pikes Peak behind them."
+when = "Sunrise and early morning."
+tag = "gardenofthegods"
+
+[[area]]
+nps = "romo"
+in_more = "From late May to mid-October you also need a timed entry reservation between 9 a.m. and 2 p.m."
+proof = [["https://www.nps.gov/romo/planyourvisit/timed-entry-permit-system.htm", "between the hours of 9 a.m. to 2 p.m."]]
+
+[[area.spot]]
+name = "Rainbow Curve"
+at = [40.4005, -105.6636]
+see = "Trail Ridge Road and the plains from 3,300 m."
+tag = "trailridgeroad"
+
+[[area.spot]]
+name = "Forest Canyon Overlook"
+at = [40.3956, -105.7125]
+see = "A deep valley shaped by ice, below the Continental Divide."
+tag = "trailridgeroad"
+
+[[area.spot]]
+name = "Bear Lake"
+at = [40.3129, -105.6472]
+minutes = 40
+see = "Hallett Peak above a lake that is easy to walk around."
+in = "Park pass, and from late May to mid-October a Bear Lake Road reservation between 5 a.m. and 6 p.m."
+when = "Early morning."
+tag = "bearlake"
+proof = [["https://www.nps.gov/romo/planyourvisit/timed-entry-permit-system.htm", "between the hours of 5 a.m. to 6 p.m."]]
+
+[[area]]
+nps = "grsa"
+care = "In summer the sand gets hotter than 65 °C (150 °F) and thunderstorms are common. Come early or in the evening."
+proof = [["https://www.nps.gov/grsa/planyourvisit/safety.htm", "150 degree"]]
+
+[[area.spot]]
+name = "Great Sand Dunes"
+image = "Dune Ridges over Medano Creek (52258673487).jpg"
+at = [37.7401, -105.5176]
+minutes = 40
+see = "The highest dunes in North America in front of snowy mountains."
+when = "Early morning and evening, for shadows on the sand."
+tag = "greatsanddunes"
+
+[[area]]
+nps = "meve"
+proof = [["https://www.nps.gov/meve/planyourvisit/fees.htm", "Mesa Verde"]]
+
+[[area.spot]]
+name = "Cliff Palace"
+at = [37.1668, -108.4733]
+minutes = 25
+see = "A village of stone built into a cliff about 800 years ago."
+when = "Late afternoon, when the sun shines into the alcove."
+tag = "cliffpalace"
+
+[[area]]
+nps = "blca"
+care = "The rim is crumbly and many places have no railing."
+proof = [["https://www.nps.gov/blca/planyourvisit/safety.htm", "many places have no guardrails"]]
+
+[[area.spot]]
+name = "Painted Wall"
+at = [38.5808, -107.7183]
+see = "Colorado's highest cliff, black rock with pink stripes."
+tag = "blackcanyonofthegunnison"
+
+[[area]]
+nps = "badl"
+care = "Stay 100 feet (30 m) or more from bison and other animals."
+proof = [["https://www.nps.gov/badl/planyourvisit/safety.htm", "100-foot distance"]]
+
+[[area.spot]]
+name = "Big Badlands Overlook"
+at = [43.7856, -101.9009]
+see = "The first view of the Badlands wall from the east."
+when = "Sunrise."
+tag = "badlands"
+
+[[area.spot]]
+name = "Pinnacles Overlook"
+at = [43.8692, -102.2345]
+see = "Sharp ridges in stripes of red and grey, sometimes with bighorn sheep."
+when = "Sunset and sunrise."
+tag = "badlands"
+
+[[area.spot]]
+name = "Yellow Mounds"
+image = "Yellow Mounds Overlook kz02.jpg"
+at = [43.8220, -102.1751]
+see = "Soft yellow and purple hills that look painted."
+when = "Early or late in the day."
+tag = "yellowmounds"
+
+[[area]]
+nps = "moru"
+in = "No entrance fee, but the car park is paid."
+proof = [["https://www.nps.gov/moru/planyourvisit/fees.htm", "a parking fee is required"]]
+
+[[area.spot]]
+name = "Mount Rushmore"
+image = "Mount Rushmore National Memorial.jpg"
+at = [43.8772, -103.4561]
+minutes = 45
+see = "Four presidents carved in granite."
+when = "Morning, when the sun is on the faces."
+tag = "mountrushmore"
+
+[[area]]
+who = "South Dakota State Parks"
+in = "US$25 a car, valid for 7 days."
+care = "Stay in the car or at least 100 yards (91 m) from bison."
+proof = [
+  ["https://gfp.sd.gov/parks/detail/custer-state-park/", "$25 per vehicle"],
+  ["https://gfp.sd.gov/parks/detail/custer-state-park/", "at least 100 yards from bison"],
+]
+
+[[area.spot]]
+name = "Needles Eye Tunnel"
+image = "Needles Eye Tunnel.jpg"
+at = [43.8386, -103.5345]
+see = "A tunnel just wider than a car, between needles of granite."
+tag = "needleshighway"
+
+# --- Middle of the country -----------------------------------------------------------
+
+[[area]]
+who = "Carhenge"
+in = "Open all year from dawn to dusk."
+proof = [["https://carhenge.com/", "from dawn to dusk"]]
+
+[[area.spot]]
+name = "Carhenge"
+at = [42.1421, -102.8587]
+see = "Stonehenge rebuilt with old cars, all painted grey."
+tag = "carhenge"
+
+[[area]]
+nps = "jeff"
+in = "The park and the museum are free. The ride to the top starts at US$15."
+crowds = "In summer the rides sell out early."
+proof = [["https://www.nps.gov/jeff/planyourvisit/hours.htm", "sell out early and often"], ["https://www.nps.gov/jeff/planyourvisit/fees.htm", "Starting at $15"]]
+
+[[area.spot]]
+name = "Gateway Arch"
+at = [38.6246, -90.1855]
+minutes = 30
+see = "A 192 m steel arch beside the Mississippi."
+tag = "gatewayarch"
+
+[[area]]
+who = "Minnesota Historical Society"
+in = "Parking is free for lighthouse visitors while the site is open. Outside those hours you need a state park permit."
+proof = [["https://www.mnhs.org/splitrock", "vehicle permit is required during off hours"]]
+
+[[area.spot]]
+name = "Split Rock Lighthouse"
+at = [47.2001, -91.3670]
+minutes = 40
+see = "A lighthouse on a cliff above Lake Superior."
+when = "Sunrise and morning, from the shore below."
+tag = "splitrocklighthouse"
+
+[[area]]
+who = "Michigan DNR"
+care = "In winter the stairs are extremely slippery and the river trail is closed."
+proof = [["https://www.michigandnr.com/parksandtrails/details.aspx?id=428&type=SPRK", "extremely slippery"]]
+
+[[area.spot]]
+name = "Tahquamenon Falls"
+at = [46.5750, -85.2549]
+minutes = 40
+see = "A wide waterfall the colour of root beer."
+when = "Early October, for the fall colours."
+tag = "tahquamenonfalls"
+
+[[area]]
+nps = "piro"
+proof = [["https://www.nps.gov/piro/planyourvisit/fees.htm", "Pictured Rocks"]]
+
+[[area.spot]]
+name = "Miners Castle"
+image = "Miners Castle PRNL.jpg"
+at = [46.4945, -86.5514]
+minutes = 25
+see = "A stone tower above the green water of Lake Superior."
+when = "Afternoon."
+tag = "picturedrocks"
+
+[[area]]
+nps = "slbe"
+proof = [["https://www.nps.gov/slbe/planyourvisit/fees.htm", "Sleeping Bear Dunes"]]
+
+[[area.spot]]
+name = "Lake Michigan Overlook"
+at = [44.8585, -86.0666]
+minutes = 25
+see = "A wall of sand that drops 135 m into Lake Michigan."
+when = "Late afternoon and sunset."
+tag = "sleepingbeardunes"
+
+# --- East --------------------------------------------------------------------------------
+
+[[area]]
+nps = "acad"
+care = "Be careful near the edges of the cliffs."
+proof = [["https://www.nps.gov/acad/planyourvisit/safety.htm", "near cliff ledges"]]
+
+[[area.spot]]
+name = "Cadillac Mountain"
+at = [44.3527, -68.2235]
+minutes = 40
+see = "Islands in Frenchman Bay from the highest point on the US Atlantic coast."
+in = "From about May 20 to October 25 the road needs a US$6 car reservation, bought online ahead. Park pass needed too."
+when = "Sunrise."
+tag = "cadillacmountain"
+proof = [["https://www.nps.gov/acad/planyourvisit/vehicle_reservations.htm", "Vehicle reservations cost $6"]]
+
+[[area.spot]]
+name = "Bass Harbor Head Light"
+at = [44.2219, -68.3368]
+minutes = 30
+see = "A small lighthouse on pink granite above the sea."
+when = "Sunset."
+tag = "bassharborheadlight"
+
+[[area.spot]]
+name = "Jordan Pond"
+at = [44.3230, -68.2540]
+minutes = 30
+see = "Two round hills, the Bubbles, at the end of a clear lake."
+when = "A calm morning."
+tag = "jordanpond"
+
+[[area]]
+who = "Fort Williams Park"
+in = "The park is free. Most car parks charge a fee, but the Overflow Lot does not. Open from sunrise to sunset."
+proof = [["https://portlandheadlight.com/?p=18", "no fee for parking in the Overflow Lot"]]
+
+[[area.spot]]
+name = "Portland Head Light"
+at = [43.6230, -70.2086]
+minutes = 40
+see = "Maine's oldest lighthouse, on rocks with waves breaking below."
+when = "Sunrise and morning."
+tag = "portlandheadlight"
+
+[[area]]
+who = "York Parks and Recreation"
+in = "Free, also the parking."
+proof = [["https://yorkparksandrec.org/nubble-light-house", "Parking within Sohier Park is free"]]
+
+[[area.spot]]
+name = "Nubble Lighthouse"
+at = [43.1655, -70.5926]
+see = "A lighthouse with a red house on its own little island."
+when = "Sunrise, or late November and December, when it is covered in lights."
+tag = "nubblelighthouse"
+
+[[area]]
+who = "Rockport"
+in = "Free."
+proof = [["https://www.rockportusa.com/motif-1/", "Rockport"]]
+
+[[area.spot]]
+name = "Motif Number 1"
+at = [42.6593, -70.6159]
+see = "A red fishing shack that artists have painted for more than a century."
+tag = "motifnumber1"
+
+[[area]]
+who = "Niagara Falls State Park"
+proof = [["https://www.niagarafallsstatepark.com/", "Niagara"]]
+
+[[area.spot]]
+name = "Terrapin Point"
+at = [43.0801, -79.0744]
+minutes = 30
+see = "The edge of Horseshoe Falls from the American side."
+tag = "niagarafalls"
+
+[[area]]
+who = "New York State Parks"
+in = "US$10 a car from early May to late October, from 9 a.m. to 5 p.m."
+proof = [["https://parks.ny.gov/visit/state-parks/letchworth-state-park", "$10 per vehicle"]]
+
+[[area.spot]]
+name = "Inspiration Point, Letchworth"
+at = [42.5842, -78.0427]
+minutes = 25
+see = "Two waterfalls and a railway arch in a deep gorge."
+when = "Mid-October, for the fall colours."
+tag = "letchworthstatepark"
+
+[[area]]
+nps = "shen"
+care = "Never walk around the top of a waterfall. Stay 150 feet (46 m) from black bears."
+proof = [["https://www.nps.gov/shen/planyourvisit/safety.htm", "Never walk around the top of a waterfall"]]
+
+[[area.spot]]
+name = "Hazel Mountain Overlook"
+image = "Hazel Mountain Overlook (9597258875).jpg"
+at = [38.6433, -78.3105]
+see = "Old granite boulders and blue ridges to the east."
+when = "Sunrise, and late October for the fall colours."
+tag = "skylinedrive"
+
+[[area]]
+nps = "grsm"
+in = "No entrance fee. Stops longer than 15 minutes need a parking tag: US$5 a day."
+care = "Narrow mountain roads with blind curves and heavy traffic."
+proof = [
+  ["https://www.nps.gov/grsm/planyourvisit/fees.htm", "parking for longer than 15 minutes"],
+  ["https://www.nps.gov/grsm/planyourvisit/safety.htm", "blind curves"],
+]
+
+[[area.spot]]
+name = "Newfound Gap"
+at = [35.6109, -83.4252]
+see = "Rows of misty mountains on the border of Tennessee and North Carolina."
+when = "Sunrise and sunset."
+tag = "newfoundgap"
+
+[[area.spot]]
+name = "Kuwohi"
+at = [35.5628, -83.4986]
+minutes = 60
+see = "The highest point of the Smokies, with a round tower after a steep walk of 1.6 km return."
+in = "No entrance fee, but a parking tag of US$5 a day. The road is open from April 1 to November 30."
+when = "Sunrise and sunset."
+tag = "kuwohi"
+proof = [
+  ["https://www.nps.gov/grsm/planyourvisit/seasonalroads.htm", "4/1-11/30"],
+  ["https://www.nps.gov/grsm/planyourvisit/fees.htm", "parking for longer than 15 minutes"],
+]
+
+[[area.spot]]
+name = "Cades Cove"
+at = [35.6068, -83.7803]
+minutes = 60
+see = "Log cabins and deer in a valley ringed by mountains."
+crowds = "Heavy traffic in summer, in fall and on weekends. From May to September the loop is closed to cars on Wednesdays."
+when = "Early morning, when mist lies in the valley."
+tag = "cadescove"
+proof = [["https://www.nps.gov/grsm/planyourvisit/cadescove.htm", "closed to vehicles each Wednesday"]]
+
+[[area]]
+nps = "blri"
+in = "Free. Parts of the parkway close for snow and repairs, so check the road status first."
+proof = [["https://www.nps.gov/blri/planyourvisit/roadclosures.htm", "Road Status"]]
+
+[[area.spot]]
+name = "Mabry Mill"
+at = [36.7500, -80.4050]
+see = "A water mill beside a pond, one of the most loved views of the Blue Ridge Parkway."
+when = "October, for the fall colours."
+tag = "mabrymill"
+proof = [["https://www.nps.gov/blri/planyourvisit/mabry-mill-mp-176.htm", "Mabry Mill"], ["https://www.nps.gov/blri/planyourvisit/roadclosures.htm", "Road Status"]]
+
+[[area.spot]]
+name = "Linn Cove Viaduct"
+image = "Linn Cove Viaduct in the Autumn.jpg"
+at = [36.0932, -81.8131]
+see = "A road that curves around Grandfather Mountain like a ribbon."
+when = "Mid-October, for the fall colours."
+tag = "linncoveviaduct"
+
+[[area]]
+nps = "neri"
+in = "Free."
+proof = [["https://www.nps.gov/neri/planyourvisit/fees.htm", "does not charge an entrance fee"]]
+
+[[area.spot]]
+name = "New River Gorge Bridge"
+at = [38.0702, -81.0774]
+minutes = 25
+see = "One of the longest steel arches in the world, 267 m above the river."
+when = "Morning mist, or late October for the fall colours."
+tag = "newrivergorge"
+
+[[area]]
+who = "US National Park Service"
+proof = [["https://www.nps.gov/caha/planyourvisit/chls.htm", "Cape Hatteras Lighthouse"]]
+
+[[area.spot]]
+name = "Cape Hatteras Lighthouse"
+image = "Cape Hatteras Lighthouse, North Carolina, USA.jpg"
+at = [35.2507, -75.5288]
+minutes = 30
+see = "The tallest brick lighthouse in North America, with black and white spirals."
+tag = "capehatteraslighthouse"
+
+[[area]]
+who = "US National Park Service"
+proof = [["https://www.nps.gov/caha/planyourvisit/bils.htm", "Bodie Island"]]
+
+[[area.spot]]
+name = "Bodie Island Lighthouse"
+at = [35.8188, -75.5634]
+minutes = 25
+see = "A striped lighthouse behind pines and a marsh."
+when = "Sunrise and sunset."
+tag = "bodieislandlighthouse"
+
+[[area]]
+who = "Georgia State Parks"
+in = "US$12 an adult, plus tax. Open from 9 a.m. to 4:45 p.m."
+proof = [["https://gastateparks.org/Wormsloe", "$12.00"]]
+
+[[area.spot]]
+name = "Wormsloe Oak Avenue"
+at = [31.9802, -81.0692]
+minutes = 40
+see = "A 2.4 km road under old oaks with Spanish moss."
+when = "Soon after it opens."
+tag = "wormsloe"
+
+[[area]]
+who = "Oak Alley Plantation"
+in = "From US$27 an adult."
+proof = [["https://www.oakalleyplantation.org/", "$27"]]
+
+[[area.spot]]
+name = "Oak Alley"
+image = "Oak Alley Plantation, Louisiana - Big Oaks, February 2023.jpg"
+at = [30.0042, -90.7761]
+minutes = 60
+see = "Two rows of 300-year-old oaks leading to a plantation house."
+when = "Early, before the tour buses."
+tag = "oakalleyplantation"
+
+[[area]]
+nps = "natr"
+in = "Free."
+care = "Watch for animals on the road, mostly in the morning and evening."
+proof = [["https://www.nps.gov/natr/planyourvisit/safety.htm", "Watch for wildlife on the road"], ["https://www.nps.gov/natr/planyourvisit/fees.htm", "does not charge an entrance fee"]]
+
+[[area.spot]]
+name = "Cypress Swamp"
+at = [32.5806, -89.8705]
+minutes = 25
+see = "A boardwalk through trees standing in green water."
+tag = "cypressswamp"
+
+# --- Alaska --------------------------------------------------------------------------------
+
+[[area]]
+nps = "kefj"
+in = "Free."
+proof = [["https://www.nps.gov/kefj/planyourvisit/fees.htm", "No entrance fees are charged"]]
+
+[[area.spot]]
+name = "Exit Glacier"
+at = [60.1804, -149.6435]
+minutes = 75
+see = "Blue ice at the edge of the Harding Icefield, a short walk from the road."
+tag = "exitglacier"

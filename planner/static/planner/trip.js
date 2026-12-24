@@ -16,7 +16,8 @@
     data.stops.forEach((stop, i) => map.pin(i === 0 ? el("div", { class: "pin first" }) : el("div", { class: "pin town" }, String(i)), stop.lon, stop.lat, stop.name));
     pins = new Map();
     for (const pin of data.pins) {
-      const node = el("button", { type: "button", class: `pin ${pin.kind}`, onclick: () => reveal(pin.id) }, icon(pin.icon));
+      const face = pin.photo ? el("img", { src: pin.photo, alt: "", referrerPolicy: "no-referrer" }) : icon(pin.icon);
+      const node = el("button", { type: "button", class: `pin ${pin.photo ? "shot" : pin.kind}`, onclick: () => reveal(pin.id) }, face);
       pins.set(`place-${pin.id}`, node);
       map.pin(node, pin.lon, pin.lat, `${pin.name}, day ${pin.day}`);
     }

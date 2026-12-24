@@ -6,6 +6,7 @@ A road trip planner. Add your stops, choose what you like, and Mapwagon compares
 - **Route choices** (direct, sightseeing, back roads) ranked by your filters, with a reason for the top pick
 - **Classic trips**: well-known drives in both countries, each checked against outside sources, ready to open and change
 - **Fuel that makes sense**: gas cars drive until nearly empty, electric cars charge little and often, and side trips count
+- **Photo spots**: places by the road where many different people take pictures, with an example photo, fees, best time, crowds and dangers
 - **Filters** for interests, pace, detour distance, kinds of stay, gas or electric, range, and avoiding highways, tolls or ferries
 - **An editable itinerary**: swap hotels, add or remove sights, open a day in Google Maps, print it or share the link
 - **A map** in natural colours, with satellite pictures and mountains in 3D
@@ -47,6 +48,7 @@ Every push to `main` goes live by itself: GitHub Actions runs the tests, then a 
 | Filter meanings and visit lengths | `planner/services/catalog.py` |
 | Classic trips shown on the site | `planner/road_trips.json`, made by `scripts/build_trips.py` |
 | Refresh the places dataset | `scripts/build_places.py` |
+| Photo spots | `data/photo_spots.json`, made by `scripts/build_photo_spots.py` |
 | The landscape drawings in `planner/static/planner/art/` | `scripts/build_art.py` |
 | Map colours | `lush` in `planner/static/planner/common.js` |
 
@@ -71,9 +73,23 @@ Run it in summer to see every trip. The North Cascades Highway, for one, is clos
 
 Good places to find more: the [America's Byways list](https://fhwaapps.fhwa.dot.gov/bywaysp) (184 roads), [Wikivoyage's North American itineraries](https://en.wikivoyage.org/wiki/Category:North_America_itineraries) (written by travellers), [Parks Canada's scenic drives](https://parks.canada.ca/voyage-travel/experiences/panoramique-scenic), and the road trip pages of provincial and state tourism boards.
 
+## Photo spots
+
+Popular means that many ordinary people take photos there. `scripts/build_photo_spots.py` counts the different people with photos on Wikimedia Commons within 300 m of a spot (1 km for a famous place that is larger), so one person with 500 photos counts once. A spot needs at least five people.
+
+- **Famous spots** are written by hand in `data/photo_spots.toml`: where to stand, the best time, fees, crowds and dangers, with quotes from the official pages. The script reads each page again and leaves a spot out when its page no longer says so.
+  Spots that take longer than 45 minutes are offered under "More to see" but not planned by themselves.
+- **All other spots** are places where many cameras stood, named after a viewpoint or sight on the map. They only show facts the map data has, such as the park they are in or a cliff close by, and the site says that nobody checked the access. City centres are left out: people photograph statues and offices there.
+
+Look at the photos after each run. When one does not show the place, name a better Commons file in `data/photo_spots.toml`: `image` for a famous spot, `[pictures]` for any other.
+
+Run `python scripts/build_photo_spots.py --work /some/folder`, then `manage.py load_places`. The first run takes about an hour, because Wikimedia answers about ten lookups a minute. Answers are kept in the work folder, so a run that stops carries on where it was. Run it again every few months: fees and rules change.
+
+Instagram does not share locations, so it is only a link to the hashtag of each famous spot.
+
 ## Data and services
 
-Places: [Overture Maps](https://overturemaps.org) (CDLA Permissive 2.0), [Wikidata](https://www.wikidata.org) (CC0), US Department of Energy station list. Photos: Wikimedia Commons, credited on each photo's page. Roads and search: OpenStreetMap data through OSRM, Valhalla (FOSSGIS) and Photon (komoot). Map: OpenFreeMap. Satellite pictures: Sentinel-2 cloudless 2016 by EOX. Heights: Terrain Tiles on AWS. These public servers are for light use; set `OSRM_URLS`, `VALHALLA_URL` and `PHOTON_URL` to use your own if the site gets busy.
+Places: [Overture Maps](https://overturemaps.org) (CDLA Permissive 2.0), [Wikidata](https://www.wikidata.org) (CC0), US Department of Energy station list. Photos: Wikimedia Commons, credited on each photo's page and below each photo spot. Entrance fees of US national parks: National Park Service. Roads and search: OpenStreetMap data through OSRM, Valhalla (FOSSGIS) and Photon (komoot). Map: OpenFreeMap. Satellite pictures: Sentinel-2 cloudless 2016 by EOX. Heights: Terrain Tiles on AWS. These public servers are for light use; set `OSRM_URLS`, `VALHALLA_URL` and `PHOTON_URL` to use your own if the site gets busy.
 
 ## Credits
 

@@ -45,7 +45,7 @@
   <details class="more" data-keep="more-{{ day.n }}"><summary>More to see {% if day.kind == "drive" %}along the way{% else %}nearby{% endif %}</summary>
     <ul class="choices">
       {% for item in day.extras %}
-      <li><div><strong>{{ item.name }}</strong><p class="meta">{{ item.category|category }}, {{ item.off|distance:units }} {% if day.kind == "drive" %}off the route{% else %}away{% endif %}{% if item.wiki %}. <a href="{{ item.wiki|wiki_page }}" target="_blank" rel="noopener" aria-label="Read about {{ item.name }}">Read about it</a>{% endif %}</p></div>
+      <li>{% if item.category == "photo_spot" and item.image %}<a class="photo small" href="{{ item.image|photo_page }}" target="_blank" rel="noopener" title="Photo: {{ item.photo.by }}, {{ item.photo.license }}"><img src="{{ item.image|photo:250 }}" alt="Example photo from {{ item.name }}" loading="lazy" width="72" height="54" referrerpolicy="no-referrer"></a>{% endif %}<div><strong>{{ item.name }}</strong><p class="meta">{{ item.category|category }}{% if item.category == "photo_spot" and item.minutes > 30 %}, about {{ item.minutes|visit }}{% endif %}, {{ item.off|distance:units }} {% if day.kind == "drive" %}off the route{% else %}away{% endif %}{% if item.wiki %}. <a href="{{ item.wiki|wiki_page }}" target="_blank" rel="noopener" aria-label="Read about {{ item.name }}">Read about it</a>{% endif %}</p></div>
         {% if can_edit %}<button type="button" class="quiet" data-action="add" data-day="{{ day.n }}" data-place="{{ item.id }}" aria-label="Add {{ item.name }}">Add</button>{% endif %}</li>
       {% endfor %}
     </ul>

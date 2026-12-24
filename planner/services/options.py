@@ -143,11 +143,13 @@ def _pick_vias(points, guide, categories, reach):
     hours = guide.track.duration / 3600
     wanted = max(1, min(8, round(hours / 3)))
     nearby = places.along(
-        guide.track, "sight", REACH_M, categories=[c for c in categories if c not in NOT_A_VIA], fields=(*places.BRIEF, "name")
+        guide.track, "sight", REACH_M, categories=[c for c in categories if c not in NOT_A_VIA], fields=(*places.BRIEF, "name", "photo")
     )
     margin = min(20_000, guide.track.length * 0.05)
     nearby = [
-        p for p in nearby if p["score"] >= 0.55 and p["off"] > max(3000, reach * 0.6) and margin < p["pos"] < guide.track.length - margin
+        p for p in nearby
+        if p["score"] >= 0.55 and p["off"] > max(3000, reach * 0.6) and margin < p["pos"] < guide.track.length - margin
+        and places.quick(p) and not (p["photo"] or {}).get("park")  # closed to cars
     ]
     nearby.sort(key=lambda p: -places.sight_value(p, REACH_M))
     shortlist = sorted(nearby[:40], key=lambda p: p["pos"])
@@ -184,7 +186,11 @@ def _pick_vias(points, guide, categories, reach):
 def _describe(key, route, vias, categories, prefs):
     radius = prefs["detour_km"] * 1000
     sights = places.along(route.track, "sight", radius, categories=categories, fields=places.BRIEF) if categories else []
-    good = [p for p in sights if p["score"] >= 0.4 or p["category"] in catalog.INTERESTS["food"][1]]
+    good = [
+        p for p in sights
+        if (p["score"] >= 0.4 or p["category"] in (*catalog.INTERESTS["food"][1], places.PHOTO)) and places.worth_leaving_for(p)
+    ]  # fmt: skip
+    photos = sum(p["category"] == places.PHOTO for p in good)
     days = max(1, round(route.track.duration / 3600 / prefs["hours"]))
     seen, quality = {}, 0.0
     for place in sorted(good, key=lambda p: -places.sight_value(p, radius))[: days * max(1, prefs["pace"]) * 2]:
@@ -200,7 +206,8 @@ def _describe(key, route, vias, categories, prefs):
         "highway": round(route.highway, 2),
         "toll": route.toll,
         "ferry": route.ferry,
-        "sights": len(good),
+        "sights": len(good) - photos,
+        "photos": photos,
         "gap_m": max((gap["length"] for gap in gaps), default=0),
         "via": [{"id": v["id"], "name": v["name"], "lat": v["lat"], "lon": v["lon"]} for v in vias],
         "quality": quality,

@@ -1,0 +1,10 @@
+{% load mapwagon %}{% with shot=item.photo %}
+{% if item.image %}<figure class="example">
+  <a href="{{ item.image|photo_page }}" target="_blank" rel="noopener"><img src="{{ item.image|photo:500 }}" alt="Example photo from {{ item.name }}" loading="lazy" width="500" height="333" referrerpolicy="no-referrer"></a>
+  <figcaption>Photo: {{ shot.by }}, {% if shot.license_url %}<a href="{{ shot.license_url }}" target="_blank" rel="noopener license">{{ shot.license }}</a>{% else %}{{ shot.license }}{% endif %}</figcaption>
+</figure>{% endif %}
+{% if item.summary %}<p>{{ item.summary }}</p>{% endif %}
+{% if shot|tips %}<dl class="tips">{% for name, text in shot|tips %}<div><dt>{{ name }}</dt><dd>{{ text }}</dd></div>{% endfor %}</dl>{% endif %}
+<p class="meta">{% if item.off >= 500 %}{{ item.off|distance:units }} {% if day.kind == "drive" %}off the route{% else %}away{% endif %}. {% endif %}{% if shot.people >= 10 %}Photos from {{ shot.people }} people on Wikimedia Commons. {% endif %}{% if shot.auto or not shot.source %}We have not checked access here, so follow the signs. {% endif %}</p>
+<p class="meta">{% if shot.tag %}<a href="{{ shot.tag|instagram }}" target="_blank" rel="noopener nofollow" aria-label="{{ item.name }} on Instagram">See it on Instagram</a>{% endif %}{% if item.directions %} <a href="{{ item.directions }}" target="_blank" rel="noopener" aria-label="Directions to {{ shot.park_name|default:item.name }} in Google Maps">Directions{% if shot.park_name %} to {{ shot.park_name }}{% endif %}</a>{% endif %}{% if item.wiki %} <a href="{{ item.wiki|wiki_page }}" target="_blank" rel="noopener" aria-label="Read about {{ item.name }}">Read about it</a>{% endif %}{% if shot.source %} <a href="{{ shot.source.url }}" target="_blank" rel="noopener" aria-label="{{ shot.source.name }} on {{ item.name }}">{{ shot.source.name }}</a> (checked {{ shot.checked|month }}){% endif %}</p>
+{% endwith %}

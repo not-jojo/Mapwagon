@@ -2,13 +2,13 @@
 
 A road trip planner. Add your stops, choose what you like, and Mapwagon compares routes and builds a day-by-day plan with sights, places to sleep and fuel.
 
-- **Several destinations**, with nights at each one, and an option to put them in the shortest order
+- **Several destinations**, with nights at each one: drag them into order, or let Mapwagon find the shortest one
 - **Route choices** (direct, sightseeing, back roads) ranked by your filters, with a reason for the top pick
 - **Classic trips**: well-known drives in both countries, each checked against outside sources, ready to open and change
 - **Fuel that makes sense**: gas cars drive until nearly empty, electric cars charge little and often, and side trips count
 - **Photo spots**: places by the road where many different people take pictures, with an example photo, fees, best time, crowds and dangers
 - **Filters** for interests, pace, detour distance, kinds of stay, gas or electric, range, and avoiding highways, tolls or ferries
-- **An editable itinerary**: swap hotels, add or remove sights, open a day in Google Maps, print it or share the link
+- **An editable itinerary**: change the stops and route again, swap hotels, add or remove sights, open a day in Google Maps, print it or share the link
 - **A map** in natural colours, with satellite pictures and mountains in 3D
 - **An admin area** at `/admin/` with login throttling
 
@@ -45,6 +45,7 @@ Every push to `main` goes live by itself: GitHub Actions runs the tests, then a 
 | Route options and ranking | `planner/services/options.py` |
 | Routing engines | `planner/services/routing.py` |
 | Days, stays, fuel, sights, timing | `planner/services/itinerary.py` |
+| Photo of the destination on a trip | `planner/services/cover.py` |
 | Filter meanings and visit lengths | `planner/services/catalog.py` |
 | Classic trips shown on the site | `planner/road_trips.json`, made by `scripts/build_trips.py` |
 | Refresh the places dataset | `scripts/build_places.py` |

@@ -7,7 +7,15 @@
 {% block footer %}{% endblock %}
 {% block content %}
 <main id="main" class="panel">
+  {% if cover.image %}
+  <figure class="arrival">
+    <img src="{{ cover.image|photo:960 }}" alt="{{ cover.of }}" width="960" height="640" referrerpolicy="no-referrer">
+    <figcaption><a href="{{ cover.image|photo_page }}" target="_blank" rel="noopener" title="Photo credit on Wikimedia Commons">{{ cover.of }}</a></figcaption>
+  </figure>
+  <template id="no-photo">{% include "planner/_scene.html" %}</template>
+  {% else %}
   {% include "planner/_scene.html" %}
+  {% endif %}
   <h1>{{ trip.title }}</h1>
   <dl class="stats">
     <div><dt>Days</dt><dd>{{ trip.days }}</dd></div>
@@ -16,6 +24,7 @@
     <div><dt>Route</dt><dd>{{ trip.prefs.option }}</dd></div>
   </dl>
   <div class="row tools">
+    {% if can_edit %}<a class="quiet strong" href="{% url 'planner' %}?trip={{ trip.slug }}"><svg aria-hidden="true"><use href="#i-edit"/></svg>Edit route</a>{% endif %}
     <button type="button" class="quiet" id="copy"><svg aria-hidden="true"><use href="#i-link"/></svg>Copy link</button>
     <button type="button" class="quiet" id="print"><svg aria-hidden="true"><use href="#i-print"/></svg>Print</button>
     {% if can_edit %}

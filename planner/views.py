@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_POST, require_safe
 from .forms import PrefsForm, clean_stops
 from .models import Place, Trip
 from .security import UNITS_COOKIE, new_owner, owner_of, rate_limited, remember_owner
-from .services import catalog, classics, geocode, itinerary, options, places, routing
+from .services import catalog, classics, cover, geocode, itinerary, options, places, routing
 from .services.geo import haversine
 from .services.http import ServiceError
 from .templatetags.mapwagon import photo
@@ -40,7 +40,20 @@ def home(request):
 @require_safe
 def planner(request):
     classic = classics.find(request.GET.get("classic"))
+    editing = None
+    if request.GET.get("trip"):
+        trip = get_object_or_404(Trip, slug=request.GET["trip"])
+        if not _can_edit(request, trip):
+            return redirect(trip)
+        editing = {
+            "slug": trip.slug,
+            "url": trip.get_absolute_url(),
+            "version": trip.updated_at.isoformat(),  # half-finished changes only fit the trip they were made to
+            "stops": trip.prefs["stops"],
+            "prefs": {key: trip.prefs[key] for key in PrefsForm.base_fields if key in trip.prefs},
+        }
     context = {
+        "editing": editing,
         "interests": [(key, label) for key, (label, _) in catalog.INTERESTS.items()],
         "stays": catalog.STAYS.items(),
         "classic": classic and {"name": classic["name"], "stops": classic["stops"]},
@@ -173,11 +186,19 @@ def _find_steps(stops, prefs, best_order):
 
 @require_POST
 @rate_limited("trips", 40, 3600)
-def create_trip(request):
+def save_trip(request):
+    """Plan the days along the chosen route, as a new trip or in place of the one being edited."""
     try:
         data = _body(request)
     except ValueError as error:
         return JsonResponse({"error": str(error)}, status=400)
+    editing = data.get("trip")
+    if editing:
+        old = Trip.objects.filter(slug=str(editing)[:20]).first()
+        if not old:
+            return JsonResponse({"error": "That trip was deleted. Save this as a new trip instead."}, status=404)
+        if not _can_edit(request, old):
+            return JsonResponse({"error": NOT_YOURS}, status=403)
     saved = cache.get(f"routes:{str(data.get('token'))[:40]}")
     option = saved and next((o for o in saved["options"] if o["key"] == data.get("option")), None)
     if not option:
@@ -189,21 +210,27 @@ def create_trip(request):
         itinerary.add_road_access(route.track, plan, prefs)
     except (ServiceError, ValueError):  # the plan is still good; links then keep to the route
         log.warning("road access lookup failed")
-    owner = owner_of(request) or new_owner()
+    cover.find(cover.destination(stops))  # remembered, so that the trip page need not wait for it
     title = f"{stops[0]['name']} to {stops[-1]['name']}"
     if stops[0]["name"] == stops[-1]["name"]:
         title = f"{stops[0]['name']} round trip"
-    trip = Trip.objects.create(
-        owner=owner,
-        title=title[:160],
-        start_date=prefs["start_date"],
-        days=len(plan["days"]),
-        distance_m=option["distance_m"],
-        duration_s=option["duration_s"],
-        prefs={**prefs, "stops": stops, "option": option["name"]},
-        route=option["route"],
-        plan=plan,
-    )
+    content = {
+        "title": title[:160],
+        "start_date": prefs["start_date"],
+        "days": len(plan["days"]),
+        "distance_m": option["distance_m"],
+        "duration_s": option["duration_s"],
+        "prefs": {**prefs, "stops": stops, "option": option["name"]},
+        "route": option["route"],
+        "plan": plan,
+    }
+    if editing:
+        for name, value in content.items():
+            setattr(old, name, value)
+        old.save(update_fields=[*content, "updated_at"])
+        return JsonResponse({"url": old.get_absolute_url()})
+    owner = owner_of(request) or new_owner()
+    trip = Trip.objects.create(owner=owner, **content)
     return remember_owner(request, JsonResponse({"url": trip.get_absolute_url()}), owner)
 
 
@@ -212,6 +239,7 @@ def _can_edit(request, trip):
     return bool(owner) and secrets.compare_digest(owner, trip.owner) or request.user.is_staff
 
 
+NOT_YOURS = "Only the person who made this trip can change it."
 GOOGLE_STOPS = 9  # Google accepts nine places between the ends
 
 
@@ -290,7 +318,8 @@ def _trip_context(request, trip):
 @require_GET
 def trip_detail(request, slug):
     trip = get_object_or_404(Trip, slug=slug)
-    return render(request, "planner/trip.html", _trip_context(request, trip))
+    context = {**_trip_context(request, trip), "cover": cover.find(cover.destination(trip.prefs["stops"]))}
+    return render(request, "planner/trip.html", context)
 
 
 @require_POST
@@ -299,7 +328,7 @@ def edit_trip(request, slug):
     with transaction.atomic():
         trip = get_object_or_404(Trip.objects.select_for_update(), slug=slug)
         if not _can_edit(request, trip):
-            return JsonResponse({"error": "Only the person who made this trip can change it."}, status=403)
+            return JsonResponse({"error": NOT_YOURS}, status=403)
         try:
             data = _body(request)
             track = routing.Route.from_json(trip.route).track

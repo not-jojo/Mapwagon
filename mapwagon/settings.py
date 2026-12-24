@@ -162,6 +162,7 @@ STORAGES = {
 HTTP_USER_AGENT = os.getenv("HTTP_USER_AGENT", "roadtrip-planner/1.0")
 PHOTON_URL = os.getenv("PHOTON_URL", "https://photon.komoot.io/api/")
 NOMINATIM_URL = os.getenv("NOMINATIM_URL", "https://nominatim.openstreetmap.org/search")
+WIKIPEDIA_URL = os.getenv("WIKIPEDIA_URL", "https://en.wikipedia.org/api/rest_v1/page/summary/")
 OSRM_URLS = env_list("OSRM_URLS") or [
     "https://router.project-osrm.org",
     "https://routing.openstreetmap.de/routed-car",

@@ -8,6 +8,12 @@
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let pins = new Map();
 
+  // The drawn landscape stands in for a photo that does not load.
+  const photo = document.querySelector(".arrival img");
+  const swap = () => photo.closest(".arrival").replaceWith($("no-photo").content);
+  if (photo?.complete && !photo.naturalWidth) swap();
+  else photo?.addEventListener("error", swap, { once: true });
+
   async function draw(move) {
     const map = await mapReady;
     if (!map) return;

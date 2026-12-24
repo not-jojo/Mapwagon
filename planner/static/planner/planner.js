@@ -1,8 +1,11 @@
 (() => {
-  const { el, icon, decode, post, openMap, suggest, units, unitsKnown, setUnits, unfold } = window.RQ;
+  const { el, icon, decode, post, openMap, suggest, sortable, units, unitsKnown, setUnits, unfold } = window.RQ;
   const $ = (id) => document.getElementById(id);
   const form = $("plan"), list = $("stops"), results = $("results"), setup = $("setup");
-  const KEY = "mapwagon-plan";
+  // A saved trip that is being changed. Its half-finished changes stay apart from the next trip in the making.
+  const editing = JSON.parse($("editing-trip")?.textContent || "null");
+  const KEY = editing ? `mapwagon-edit-${editing.slug}-${editing.version}` : "mapwagon-plan";
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const MAX = 12;
   const mapReady = openMap($("map"));
   let stops = [{ name: "" }, { name: "", nights: 0 }];
@@ -10,10 +13,16 @@
 
   // --- Stops ---------------------------------------------------------------
 
+  let drawn = new Map(); // each stop and the row that shows it
+
   function drawStops(focus) {
+    const before = new Map([...drawn].map(([stop, row]) => [stop, { top: row.getBoundingClientRect().top, held: row.classList.contains("held") }]));
     list.replaceChildren(...stops.map(stopRow));
+    drawn = new Map(stops.map((stop, i) => [stop, list.children[i].querySelector(".stop-row")]));
+    if (before.size && !calm.matches) glide(before);
     $("add-stop").hidden = stops.length >= MAX;
     $("best-order-row").hidden = stops.length < 4;
+    $("drag-hint").hidden = stops.length < 3;
     showTools();
     if (focus !== undefined) list.querySelectorAll("input")[focus]?.focus();
     drawPreview();
@@ -21,17 +30,78 @@
 
   function showTools() {
     const started = stops.length > 2 || stops.some((stop) => stop.name);
-    $("clear").hidden = !started;
+    $("clear").hidden = !started || Boolean(editing);
     $("ideas").hidden = started;
     if (started) $("cleared").replaceChildren();
   }
+
+  // Every row slides from where it was to its new place, and a new one fades in.
+  function glide(before) {
+    for (const [stop, row] of drawn) {
+      const old = before.get(stop), by = old && old.top - row.getBoundingClientRect().top;
+      if (!old) row.animate([{ opacity: 0, transform: "translateY(-10px)" }, {}], { duration: 220, easing: "ease-out" });
+      else if (old.held) {
+        row.classList.add("landing");
+        row.animate([{ transform: `translateY(${by}px)`, scale: 1.02, boxShadow: "0 10px 26px rgba(15, 61, 46, .3)" }, { boxShadow: "0 0 0 rgba(15, 61, 46, 0)" }], { duration: 200, easing: "ease-out" })
+          .finished.finally(() => row.classList.remove("landing"));
+      } else if (Math.abs(by) > 1) row.animate([{ transform: `translateY(${by}px)` }, {}], { duration: 220, easing: "cubic-bezier(.2, .8, .3, 1)" });
+    }
+  }
+
+  const called = (stop, index) => stop.name || (index === 0 ? "the start" : index === stops.length - 1 ? "the destination" : `stop ${index}`);
+
+  function move(from, to) {
+    if (from !== to) {
+      const [stop] = stops.splice(from, 1);
+      stops.splice(to, 0, stop);
+      $("best-order").checked = false; // the order is now chosen by hand
+      $("order-said").textContent = `${stop.name || "The empty stop"} is now ${to === 0 ? "the start" : to === stops.length - 1 ? "the destination" : `stop ${to}`}.`;
+    }
+    drawStops();
+    if (from !== to) save();
+  }
+  sortable(list, move);
+
+  // The same without dragging: arrow keys on the handle, or a tap for two buttons.
+  function openMoves(index, focus) {
+    closeMoves();
+    const grip = list.children[index].querySelector(".grip");
+    const button = (name, text, to) => el("button", { type: "button", disabled: to < 0 || to >= stops.length, class: name, onclick: () => { move(index, to); openMoves(to, name); } }, icon("up"), text);
+    const box = el("div", { class: "moves", role: "group", "aria-label": `Move ${called(stops[index], index)}` }, button("earlier", "Move up", index - 1), button("later", "Move down", index + 1));
+    grip.after(box);
+    grip.setAttribute("aria-expanded", "true");
+    (box.querySelector(`.${focus}:enabled`) || box.querySelector("button:enabled")).focus();
+  }
+  function closeMoves() {
+    const box = list.querySelector(".moves");
+    if (!box) return false;
+    box.parentElement.querySelector(".grip").setAttribute("aria-expanded", "false");
+    box.remove();
+    return true;
+  }
+  document.addEventListener("pointerdown", (event) => { if (!event.target.closest(".moves, .grip")) closeMoves(); });
+  list.addEventListener("click", (event) => {
+    const grip = event.target.closest(".grip");
+    if (grip && !(grip.getAttribute("aria-expanded") === "true" && closeMoves())) openMoves([...list.children].indexOf(grip.closest("li")));
+  });
+  list.addEventListener("keydown", (event) => {
+    const row = event.target.closest("li"), index = [...list.children].indexOf(row);
+    if (event.key === "Escape" && closeMoves()) row.querySelector(".grip").focus();
+    const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!by || !event.target.matches(".grip")) return;
+    event.preventDefault();
+    if (!stops[index + by]) return;
+    move(index, index + by);
+    list.children[index + by].querySelector(".grip").focus();
+  });
 
   function stopRow(stop, index) {
     const last = index === stops.length - 1;
     const label = index === 0 ? "Starting from" : last ? "Destination" : `Stop ${index}`;
     const input = el("input", { type: "text", "aria-label": label, placeholder: label, autocomplete: "off", spellcheck: "false", maxlength: 80 });
     input.value = stop.region && stop.name !== stop.region ? `${stop.name}, ${stop.region}` : stop.name;
-    const name = el("div", { class: "name" }, input);
+    const grip = el("button", { type: "button", class: "grip", title: "Drag to move", "aria-label": `Move ${called(stop, index)}`, "aria-expanded": "false", "aria-describedby": "drag-keys" }, icon("grip"));
+    const name = el("div", { class: "name" }, grip, input);
     suggest(input, name, {
       typed: (text) => {
         stop.name = text;
@@ -54,8 +124,7 @@
       nights.addEventListener("change", () => { stop.nights = Number(nights.value); save(); });
       row.append(nights);
     }
-    if (index > 1) row.append(el("button", { type: "button", class: "icon", "aria-label": `Move ${stop.name || label.toLowerCase()} earlier`, title: "Move earlier", onclick: () => { [stops[index - 1], stops[index]] = [stops[index], stops[index - 1]]; drawStops(index - 1); save(); } }, icon("up")));
-    if (stops.length > 2) row.append(el("button", { type: "button", class: "icon", "aria-label": `Remove ${stop.name || label.toLowerCase()}`, title: "Remove", onclick: () => { stops.splice(index, 1); stops[0].nights = 0; drawStops(Math.max(0, index - 1)); save(); } }, icon("close")));
+    if (stops.length > 2) row.append(el("button", { type: "button", class: "icon", "aria-label": `Remove ${stop.name || label.toLowerCase()}`, title: "Remove", onclick: () => { stops.splice(index, 1); drawStops(Math.max(0, index - 1)); save(); } }, icon("close")));
     return el("li", {}, index === 0 ? el("span", { class: "dot" }) : el("span", { class: "sign", "aria-hidden": "true" }, String(index)), row);
   }
 
@@ -112,8 +181,9 @@
     range_km: field("range_km").value, interests: ticked("interests"), stay: ticked("stay"), avoid: ticked("avoid"),
   });
 
+  const store = () => (editing ? sessionStorage : localStorage); // private windows may refuse either
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ stops, prefs: prefs() })); } catch { /* private window */ }
+    try { store().setItem(KEY, JSON.stringify({ stops, prefs: prefs() })); } catch { /* private window */ }
   }
 
   // The homepage sends two names, with the exact spot when one was picked from the suggestions.
@@ -135,8 +205,10 @@
     field("start_date").min = iso(today);
     field("start_date").value = iso(new Date(today.getTime() + 7 * 864e5));
     let choice = navigator.language === "en-US" ? "mi" : "km";
+    let saved = null;
+    try { saved = JSON.parse(store().getItem(KEY)); } catch { /* nothing saved */ }
+    saved ||= editing;
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
       if (saved?.stops?.length >= 2) stops = saved.stops;
       for (const [name, value] of Object.entries(saved?.prefs || {})) {
         if (name === "units") choice = value;
@@ -144,7 +216,7 @@
         else if (name === "detour_km") { describe(); field(name).value = value; }
         else if (name !== "start_date" || value >= iso(today)) field(name).value = value;
       }
-    } catch { /* nothing saved */ }
+    } catch { /* saved by an older version */ }
     if (!unitsKnown()) setUnits(choice);
     const classic = $("classic-trip"), asked = fromHome();
     if (classic) stops = JSON.parse(classic.textContent).stops;
@@ -274,6 +346,7 @@
     drawOptions(found.options[0].key);
     form.hidden = setup.hidden = true;
     results.hidden = false;
+    $("clear-results").hidden = Boolean(editing);
     unfold();
     reach(1);
     fail("build-error", "");
@@ -315,21 +388,33 @@
     return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60 ? `${minutes % 60} min` : ""}`.trim();
   };
 
-  $("back").addEventListener("click", () => { showForm(); drawPreview(); list.querySelector("input").focus(); });
+  $("back").addEventListener("click", () => {
+    if ($("best-order").checked) { // carry on from the order that was found
+      stops = found.stops;
+      $("best-order").checked = false;
+      save();
+    }
+    showForm();
+    drawStops();
+    list.querySelector(".grip").focus();
+  });
 
-  $("build").addEventListener("click", async () => {
+  async function build(trip) {
     fail("build-error", "");
     loading.start("Planning each day", "Finding sights, places to sleep and fuel along the way.", 3);
     try {
       const option = document.querySelector("[name=option]:checked").value;
-      const { url } = await post("/api/trips/", { token: found.token, option });
+      const { url } = await post("/api/trips/", { token: found.token, option, trip });
+      if (editing) try { store().removeItem(KEY); } catch { /* private window */ }
       await loading.arrive();
       location.href = url;
     } catch (error) {
       loading.stop();
       fail("build-error", error.message);
     }
-  });
+  }
+  $("build").addEventListener("click", () => build(editing?.slug));
+  $("build-new")?.addEventListener("click", () => build());
   addEventListener("pageshow", (event) => { if (event.persisted) loading.stop(); });
 
   // --- Map -----------------------------------------------------------------

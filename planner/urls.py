@@ -12,7 +12,7 @@ urlpatterns = [
     path("trips/<str:slug>/delete/", views.delete_trip, name="trip_delete"),
     path("api/places/", views.search_places, name="api_places"),
     path("api/routes/", views.find_routes, name="api_routes"),
-    path("api/trips/", views.create_trip, name="api_trips"),
+    path("api/trips/", views.save_trip, name="api_trips"),
     path("health/", views.health, name="health"),
     path("moving/", moving.arrive, name="moving"),
 ]

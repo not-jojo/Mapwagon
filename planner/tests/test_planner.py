@@ -14,7 +14,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from planner import moving, security, views
 from planner.forms import clean_stops
 from planner.models import Hits, Place, Trip
-from planner.services import classics, geocode, http, itinerary, options, places, routing
+from planner.services import classics, cover, geocode, http, itinerary, options, places, routing
 from planner.services.geo import Track, cell_of, cells_around, decode, encode, haversine, simplify
 from planner.services.http import ServiceError
 
@@ -653,6 +653,63 @@ class StopTests(TestCase):
         self.assertEqual(len(clean_stops([{"name": "A"}, {"name": " "}, {"name": "B", "nights": 40}])), 2)
 
 
+def wiki_page(title, lat, lon, file, width=4000, height=3000):
+    source = f"https://upload.wikimedia.org/wikipedia/commons/{file}?utm_source=x"
+    return {"title": title, "coordinates": {"lat": lat, "lon": lon}, "originalimage": {"source": source, "width": width, "height": height}}
+
+
+class CoverTests(TestCase):
+    """The photo of where a trip ends."""
+
+    def setUp(self):
+        cache.clear()
+        self.town = {"name": "Moab", "region": "UT", **at_km(500)}
+
+    def find(self, *replies):
+        with patch.object(cover, "request_json", side_effect=replies) as asked:
+            found = cover.find(self.town)
+        self.asked = [call.args[1].rsplit("/", 1)[1] for call in asked.call_args_list]
+        return found
+
+    def page(self, title="Moab, Utah", file="7/70/Moab%2C_Utah_downtown.jpg", km=503, **more):
+        return wiki_page(title, *at_km(km).values(), file, **more)
+
+    def test_the_town_comes_first(self):
+        make("sight", "landmark", "Arch", 501, image="Arch.jpg", score=1)
+        self.assertEqual(self.find(self.page()), {"image": "Moab, Utah downtown.jpg", "of": "Moab, Utah"})
+        self.assertEqual(self.asked, ["Moab%2C_Utah"])
+        cache.clear()
+        resized = self.page(file="thumb/7/70/Moab_downtown.jpg/3840px-Moab_downtown.jpg")
+        self.assertEqual(self.find(resized)["image"], "Moab downtown.jpg")
+
+    def test_a_namesake_elsewhere_is_not_shown(self):
+        self.assertEqual(self.find(None, self.page("Moab", km=900), {"type": "disambiguation"}), {})
+        self.assertEqual(self.asked, ["Moab%2C_Utah", "Moab", "Moab_City"])
+
+    def test_maps_flags_and_tall_pictures_give_way_to_a_sight_nearby(self):
+        make("sight", "landmark", "Arch", 501, image="Arch.jpg", score=0.6)
+        make("sight", "landmark", "Unseen", 501, score=1)
+        make("sight", "landmark", "Too far", 600, image="Far.jpg", score=1)
+        for page in (
+            self.page(file="1/12/Map_of_Utah.jpg"), self.page(file="1/12/Flag.svg"), self.page(file="1/12/Moab_montage.jpg"),
+            self.page(file="4/4e/Moab%2C_UT_-_municipal_building.jpg"),
+            self.page(width=2000, height=3000), {**self.page(), "originalimage": {"source": "https://upload.wikimedia.org/wikipedia/en/1/12/A.jpg", "width": 9, "height": 5}},
+        ):  # fmt: skip
+            cache.clear()
+            self.assertEqual(self.find(page), {"image": "Arch.jpg", "of": "Arch"})
+
+    def test_when_wikipedia_is_busy_a_sight_stands_in_for_a_while(self):
+        make("sight", "landmark", "Arch", 501, image="Arch.jpg", score=0.6)
+        with patch.object(cache, "set", wraps=cache.set) as kept:
+            self.assertEqual(self.find(ServiceError("busy"))["of"], "Arch")
+        self.assertEqual(kept.call_args.args[2], cover.RETRY_S)
+
+    def test_a_round_trip_shows_its_furthest_stop(self):
+        a, b, c = stop("A", 0), stop("B", 700), stop("C", 300)
+        self.assertEqual(cover.destination([a, b, c])["name"], "C")
+        self.assertEqual(cover.destination([a, c, b, stop("A", 0)])["name"], "B")
+
+
 class SiteTests(TestCase):
     def setUp(self):
         cache.clear()
@@ -663,6 +720,9 @@ class SiteTests(TestCase):
         make("sight", "lake", "<b>Lake</b>", 200, 3)
         make("sight", "lake", "Other lake", 220, 3)
         self.route = routing.Route(straight(), [0, 1000 * KM], 0.9, engine="valhalla")
+        wikipedia = patch.object(cover, "request_json", return_value=None)
+        self.wikipedia = wikipedia.start()
+        self.addCleanup(wikipedia.stop)
 
     def post(self, url, body, **more):
         return self.client.post(url, json.dumps(body), content_type="application/json", **more)
@@ -696,6 +756,52 @@ class SiteTests(TestCase):
         self.assertEqual(self.post(url + "edit/", {"action": "remove"}).status_code, 400)
         self.assertRedirects(self.client.post(url + "delete/"), "/trips/")
         self.assertEqual(self.client.get(url).status_code, 404)
+
+    def replan(self, trip, **changes):
+        wanted = prefs(start_date=datetime.date.today().isoformat(), **changes)
+        with patch.object(routing, "osrm", return_value=self.route), patch.object(routing, "valhalla", return_value=self.route):
+            found = self.post("/api/routes/", {"stops": [stop("C", 0), stop("B", 1000)], "prefs": wanted}).json()
+        with patch.object(routing, "road_access", side_effect=lambda near, spots: [(*spot, 5) for spot in spots]):
+            return self.post("/api/trips/", {"token": found["token"], "option": "direct", "trip": trip})
+
+    def test_a_saved_trip_can_be_edited_and_keeps_its_link(self):
+        trip, url = self.make_trip(avoid=["tolls"], pace=4)
+        page = self.client.get(url)
+        self.assertContains(page, f"/plan/?trip={trip.slug}")
+        page = self.client.get("/plan/", {"trip": trip.slug})
+        self.assertContains(page, "Update my trip")
+        editing = page.context["editing"]
+        self.assertEqual([s["name"] for s in editing["stops"]], ["A", "B"])
+        self.assertEqual((editing["prefs"]["avoid"], editing["prefs"]["pace"]), (["tolls"], 4))
+        self.assertNotIn("option", editing["prefs"])  # only what the form has a field for
+        self.assertEqual(self.replan(trip.slug).json()["url"], url)
+        new = Trip.objects.get()
+        self.assertEqual((new.title, new.owner, new.prefs["avoid"]), ("C to B", trip.owner, []))
+        self.assertGreater(new.updated_at, trip.updated_at)
+        self.assertNotEqual(self.replan(None).json()["url"], url)
+        self.assertEqual(Trip.objects.count(), 2)
+
+    def test_only_the_owner_can_edit_a_route(self):
+        trip, url = self.make_trip()
+        self.client.cookies.clear()
+        self.assertNotContains(self.client.get(url), "/plan/?trip=")
+        self.assertRedirects(self.client.get("/plan/", {"trip": trip.slug}), url)
+        self.assertEqual(self.client.get("/plan/", {"trip": "nope"}).status_code, 404)
+        self.assertEqual(self.replan(trip.slug).status_code, 403)
+        self.assertEqual(self.replan("nope").status_code, 404)
+        self.assertEqual(Trip.objects.get().title, "A to B")
+
+    def test_the_panel_shows_where_the_trip_ends(self):
+        _, url = self.make_trip()
+        self.assertNotContains(self.client.get(url), 'class="arrival"')  # nothing known: the drawn landscape stays
+        cache.clear()
+        end = at_km(1000)
+        self.wikipedia.side_effect = [None, wiki_page("B <town>", end["lat"], end["lon"], "7/70/B%2C_the_town.jpg")]
+        page = self.client.get(url)
+        self.assertContains(page, "Special:FilePath/B%2C%20the%20town.jpg?width=960")
+        self.assertContains(page, "B &lt;town&gt;")
+        self.wikipedia.side_effect = AssertionError("remembered")
+        self.assertContains(self.client.get(url), 'class="arrival"')
 
     def test_a_photo_spot_shows_its_picture_credit_and_tips(self):
         make(

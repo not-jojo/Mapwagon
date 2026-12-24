@@ -1,6 +1,6 @@
 {% extends "planner/base.html" %}
 {% load static %}
-{% block title %}Plan a road trip | Mapwagon{% endblock %}
+{% block title %}{% if editing %}Edit your route{% else %}Plan a road trip{% endif %} | Mapwagon{% endblock %}
 {% block head %}{% include "planner/_map_head.html" %}{% endblock %}
 {% block body_class %}split planner{% endblock %}
 {% block footer %}{% endblock %}
@@ -33,10 +33,15 @@
   </ol>
   <form id="plan" novalidate>
     {% csrf_token %}
-    <h1>{% if classic %}{{ classic.name }}{% else %}Plan your trip{% endif %}</h1>
-    <p class="lede">{% if classic %}The stops are filled in. Change anything you like, then find routes.{% else %}Only the stops are needed. The rest is set to what suits most trips.{% endif %}</p>
+    <h1>{% if editing %}Edit your route{% elif classic %}{{ classic.name }}{% else %}Plan your trip{% endif %}</h1>
+    <p class="lede">{% if editing %}Move, add or remove stops, then find routes again. Your saved trip stays as it is until you update it.{% elif classic %}The stops are filled in. Change anything you like, then find routes.{% else %}Only the stops are needed. The rest is set to what suits most trips.{% endif %}</p>
+
+    {% if editing %}<p class="row back-row"><a class="quiet" href="{{ editing.url }}">Back to the trip without changes</a></p>{% endif %}
 
     <ol id="stops" class="strip stops"></ol>
+    <p class="unseen" id="drag-keys">Drag, or use the up and down arrow keys.</p>
+    <p class="unseen" id="order-said" role="status"></p>
+    <p class="meta under-stops hint" id="drag-hint" hidden><svg aria-hidden="true"><use href="#i-grip"/></svg>Drag a stop by its dots to change the order.</p>
     <div class="row under-stops">
       <button type="button" id="add-stop" class="quiet"><svg aria-hidden="true"><use href="#i-plus"/></svg>Add a stop</button>
       <button type="button" id="clear" class="quiet" hidden>Clear route</button>
@@ -100,14 +105,19 @@
     <h1 id="results-title" tabindex="-1"></h1>
     <p class="lede">Pick the road you like. It shows on the map.</p>
     <div class="row" id="results-tools">
-      <button type="button" id="back" class="quiet">Change trip</button>
+      <button type="button" id="back" class="quiet">Edit stops</button>
       <button type="button" id="clear-results" class="quiet">Clear route</button>
     </div>
     <div id="notes"></div>
     <div id="options" class="options" role="radiogroup" aria-labelledby="results-title"></div>
     <div class="action">
       <p class="error" id="build-error" role="alert" hidden></p>
+      {% if editing %}
+      <p class="meta">This plans the days again, so places you added or removed by hand are not kept. The link stays the same.</p>
+      <div class="either"><button type="button" id="build" class="primary">Update my trip</button><button type="button" id="build-new" class="quiet">Save as a new trip</button></div>
+      {% else %}
       <button type="button" id="build" class="primary">Build this trip</button>
+      {% endif %}
     </div>
   </section>
 </main>
@@ -127,6 +137,6 @@
     <button type="button" id="loading-cancel" class="quiet">Cancel</button>
   </div>
 </div>
-{% if classic %}{{ classic|json_script:"classic-trip" }}{% endif %}
+{% if editing %}{{ editing|json_script:"editing-trip" }}{% elif classic %}{{ classic|json_script:"classic-trip" }}{% endif %}
 {% endblock %}
-{% block scripts %}<script defer src="{% static 'planner/planner.js' %}"></script>{% endblock %}
+{% block scripts %}<script defer src="{% static 'planner/drag.js' %}"></script><script defer src="{% static 'planner/planner.js' %}"></script>{% endblock %}

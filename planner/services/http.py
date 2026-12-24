@@ -44,7 +44,8 @@ def _send(method, url, **kwargs):
         return session.request(method, url, **kwargs)
 
 
-def request_json(method, url, *, timeout=20, **kwargs):
+def request_json(method, url, *, timeout=20, missing_ok=False, **kwargs):
+    """The JSON a service answers with. With `missing_ok`, a page that does not exist is None instead of an error."""
     headers = {"User-Agent": settings.HTTP_USER_AGENT, "Accept": "application/json"}
     name = url.split("?")[0]
     try:
@@ -52,6 +53,8 @@ def request_json(method, url, *, timeout=20, **kwargs):
     except requests.RequestException as error:
         log.warning("%s failed: %s", name, type(error).__name__)
         raise ServiceError("A map service did not answer. Try again in a minute.") from error
+    if missing_ok and reply.status_code == 404:
+        return None
     busy = reply.status_code in BUSY
     try:
         data = reply.json()

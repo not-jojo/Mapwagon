@@ -12,6 +12,10 @@
   <link rel="preload" href="{% static 'planner/fonts/overpass-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'planner/style.css' %}">
   {% block head %}{% endblock %}
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
   {% include "planner/_icons.html" %}

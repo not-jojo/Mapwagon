@@ -1,6 +1,6 @@
 # Mapwagon
 
-Called RoadQuest until 2026-12-23. The deploy timer and the Neon database keep the old name, and `~/diy-projects/RoadQuest` is only a link to this folder.
+Called RoadQuest until 2026-12-23. The Neon database keeps the old name, and `~/diy-projects/RoadQuest` is only a link to this folder.
 
 Django 6.1 road trip planner on Vercel (Hobby, region `pdx1`) with Neon Postgres. No API keys. Live at https://mapwagon.vercel.app.
 
@@ -10,7 +10,7 @@ Django 6.1 road trip planner on Vercel (Hobby, region `pdx1`) with Neon Postgres
 - `manage.py prepare_release` runs migrations and creates the cache table. Vercel runs it on production builds only.
 - `manage.py load_places` replaces all of `planner_place` from `data/places.csv.gz`. Trips keep their own copy of each place, so reloading never breaks a saved trip.
 - `data/` is excluded from the deployment by `.vercelignore`.
-- **A push to `main` goes live by itself**: GitHub Actions runs the tests, then `roadquest-deploy.timer` on the home server deploys the commit (`~/projects/server/roadquest-deploy/CLAUDE.md`). By hand: `vercel deploy --prod --yes`.
+- **A push to `main` goes live by itself**: GitHub Actions runs the tests, then `mapwagon-deploy.timer` on the home server deploys the commit (`~/projects/server/mapwagon-deploy/CLAUDE.md`). By hand: `vercel deploy --prod --yes`.
 
 ## Things that are easy to break
 - Keep the old address `roadquest-eight.vercel.app` on the Vercel project. It sends visitors to the new one and brings their saved trips along (`planner/moving.py`), because browsers keep cookies per address.

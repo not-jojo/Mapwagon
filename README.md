@@ -36,7 +36,9 @@ Vercel detects Django by itself. The project needs two settings: `SECRET_KEY`, a
 vercel env run -e production -- .venv/bin/python manage.py load_places
 ```
 
-Every push to `main` goes live by itself: GitHub Actions runs the tests, then a timer on the home server deploys the tested commit. To deploy by hand, run `vercel deploy --prod`.
+Changes reach `main` through a pull request, which can only be merged once the tests have passed on GitHub Actions. Vercel then puts `main` live by itself, and gives each pull request its own preview. To deploy by hand, run `vercel deploy --prod`.
+
+Visits are counted with Vercel Web Analytics, without cookies. `analytics.js` first removes the places people typed and the private part of a trip's address, and admin pages are not counted.
 
 ## How it works
 

@@ -1,5 +1,6 @@
 import datetime
 import json
+import re
 import time
 from unittest.mock import Mock, patch
 
@@ -959,6 +960,17 @@ class SiteTests(TestCase):
         reply = self.client.get("/")
         self.assertIn("default-src 'self'", reply["Content-Security-Policy"])
         self.assertEqual(reply["X-Frame-Options"], "DENY")
+
+    def test_scripts_are_files_and_admin_visits_are_not_counted(self):
+        counter = "/_vercel/insights/script.js"
+        for path in ("/", "/plan/", "/classics/", "/trips/", "/admin/login/"):
+            with self.subTest(path=path):
+                page = self.client.get(path).content.decode()
+                for tag in re.findall(r"<script\b[^>]*>", page):
+                    self.assertTrue("src=" in tag or "application/json" in tag, tag)  # the browser blocks inline scripts
+                self.assertEqual(counter in page, not path.startswith("/admin/"))
+                if counter in page:  # the part that removes private details has to run first
+                    self.assertLess(page.index("planner/analytics"), page.index(counter))
 
 
 class ClassicTripTests(TestCase):

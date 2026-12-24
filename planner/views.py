@@ -11,9 +11,9 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST, require_safe
 
-from .forms import PrefsForm, clean_stops
+from .forms import PrefsForm, clean_stops, clean_text
 from .models import Place, Trip
-from .security import UNITS_COOKIE, new_owner, owner_of, rate_limited, remember_owner
+from .security import MAX_TRIPS, MAX_TRIPS_MB, UNITS_COOKIE, new_owner, owner_of, rate_limited, remember_owner, trips_mb
 from .services import catalog, classics, cover, geocode, itinerary, options, places, routing
 from .services.geo import haversine
 from .services.http import ServiceError
@@ -42,7 +42,7 @@ def planner(request):
     classic = classics.find(request.GET.get("classic"))
     editing = None
     if request.GET.get("trip"):
-        trip = get_object_or_404(Trip, slug=request.GET["trip"])
+        trip = get_object_or_404(Trip, slug=clean_text(request.GET["trip"]))
         if not _can_edit(request, trip):
             return redirect(trip)
         editing = {
@@ -103,7 +103,7 @@ def search_places(request):
 def _body(request):
     try:
         data = json.loads(request.body)
-    except ValueError:
+    except (ValueError, RecursionError):
         data = None
     if not isinstance(data, dict):
         raise ValueError("The request was not readable. Reload the page and try again.")
@@ -186,6 +186,7 @@ def _find_steps(stops, prefs, best_order):
 
 @require_POST
 @rate_limited("trips", 40, 3600)
+@rate_limited("trips-day", 100, 86400)
 def save_trip(request):
     """Plan the days along the chosen route, as a new trip or in place of the one being edited."""
     try:
@@ -194,12 +195,19 @@ def save_trip(request):
         return JsonResponse({"error": str(error)}, status=400)
     editing = data.get("trip")
     if editing:
-        old = Trip.objects.filter(slug=str(editing)[:20]).first()
+        old = Trip.objects.filter(slug=clean_text(editing)).first()
         if not old:
             return JsonResponse({"error": "That trip was deleted. Save this as a new trip instead."}, status=404)
         if not _can_edit(request, old):
             return JsonResponse({"error": NOT_YOURS}, status=403)
-    saved = cache.get(f"routes:{str(data.get('token'))[:40]}")
+    owner = owner_of(request)
+    if not editing and owner and Trip.objects.filter(owner=owner).count() >= MAX_TRIPS:
+        message = f"You have {MAX_TRIPS} saved trips, the most one browser can keep. Open one you no longer need and delete it first."
+        return JsonResponse({"error": message}, status=409)
+    if trips_mb() > MAX_TRIPS_MB:
+        log.error("saved trips take more than %s MB, so no more can be saved", MAX_TRIPS_MB)
+        return JsonResponse({"error": "Mapwagon has no room for more trips right now. Try again later."}, status=503)
+    saved = cache.get(f"routes:{clean_text(data.get('token'))[:40]}")
     option = saved and next((o for o in saved["options"] if o["key"] == data.get("option")), None)
     if not option:
         return JsonResponse({"error": "These routes have expired. Find routes again."}, status=410)
@@ -229,7 +237,7 @@ def save_trip(request):
             setattr(old, name, value)
         old.save(update_fields=[*content, "updated_at"])
         return JsonResponse({"url": old.get_absolute_url()})
-    owner = owner_of(request) or new_owner()
+    owner = owner or new_owner()
     trip = Trip.objects.create(owner=owner, **content)
     return remember_owner(request, JsonResponse({"url": trip.get_absolute_url()}), owner)
 
@@ -333,7 +341,7 @@ def edit_trip(request, slug):
             data = _body(request)
             track = routing.Route.from_json(trip.route).track
             itinerary.edit(track, trip.plan, trip.prefs, data.get("action"), int(data.get("day")), int(data.get("place")))
-        except (TypeError, ValueError) as error:
+        except (TypeError, ValueError, OverflowError) as error:
             message = str(error) if type(error) is ValueError and "invalid literal" not in str(error) else "That change was not understood."
             return JsonResponse({"error": message}, status=400)
         trip.save(update_fields=["plan", "updated_at"])
@@ -354,7 +362,7 @@ def delete_trip(request, slug):
 @require_GET
 def my_trips(request):
     owner = owner_of(request)
-    trips = Trip.objects.filter(owner=owner).defer("route", "plan")[:100] if owner else []
+    trips = Trip.objects.filter(owner=owner).defer("route", "plan")[:MAX_TRIPS] if owner else []
     return render(request, "planner/trips.html", {"trips": trips, "units": _units(request, "")})
 
 

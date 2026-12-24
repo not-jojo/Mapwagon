@@ -44,18 +44,24 @@ class PrefsForm(forms.Form):
         return ""
 
 
+def clean_text(value):
+    """One line without invisible characters. The database refuses some of those."""
+    return "".join(c for c in " ".join(str(value or "").split()) if c.isprintable())
+
+
 def clean_stops(raw):
     """Check the list of places sent by the planner page. Raises ValueError with a readable message."""
     if not isinstance(raw, list) or not all(isinstance(stop, dict) for stop in raw):
         raise ValueError("Add a start and at least one destination.")
-    raw = [stop for stop in raw if str(stop.get("name") or "").strip()]
+    raw = [{**stop, "name": clean_text(stop.get("name"))} for stop in raw]
+    raw = [stop for stop in raw if stop["name"]]
     if len(raw) < 2:
         raise ValueError("Add a start and at least one destination.")
     if len(raw) > MAX_STOPS:
         raise ValueError(f"A trip can have up to {MAX_STOPS} places.")
     stops = []
     for index, stop in enumerate(raw):
-        clean = {"name": str(stop["name"]).strip()[:80], "region": str(stop.get("region") or "")[:20]}
+        clean = {"name": stop["name"][:80], "region": clean_text(stop.get("region"))[:20]}
         try:
             clean["nights"] = 0 if index == 0 else max(0, min(14, int(stop.get("nights") or 0)))
             if stop.get("lat") is not None and stop.get("lon") is not None:
@@ -63,7 +69,7 @@ def clean_stops(raw):
                 if not in_bounds(lat, lon):
                     raise ValueError
                 clean.update(lat=lat, lon=lon)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):  # the last one is for Infinity
             raise ValueError(f"“{clean['name']}” is not a place Mapwagon can use.") from None
         stops.append(clean)
     return stops

@@ -16,6 +16,8 @@ from .models import Hits
 OWNER_COOKIE = "rq_owner"
 OWNER_AGE = 60 * 60 * 24 * 365
 UNITS_COOKIE = "rq_units"  # set by the switch at the top of every page
+MAX_TRIPS = 100  # for one browser, and as many as "My trips" lists
+MAX_TRIPS_MB = 400  # for everyone together: the free database holds 1 GB, places and saved routes included
 
 
 def client_ip(request):
@@ -55,12 +57,22 @@ def rate_limited(name, limit, window):
         @functools.wraps(view)
         def inner(request, *args, **kwargs):
             if not hit(name, client_ip(request), limit, window):
-                return JsonResponse({"error": "Too many requests from this connection. Wait a few minutes."}, status=429)
+                wait = "Wait a few minutes." if window <= 3600 else "Try again tomorrow."
+                return JsonResponse({"error": f"Too many requests from this connection. {wait}"}, status=429)
             return view(request, *args, **kwargs)
 
         return inner
 
     return wrap
+
+
+def trips_mb():
+    """How much room all saved trips take. Goes down when trips are deleted, unlike the size of the table."""
+    if connection.vendor != "postgresql":
+        return 0  # a file on your own computer needs no limit
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT COALESCE(SUM(pg_column_size(route) + pg_column_size(plan)), 0) FROM planner_trip")
+        return int(cursor.fetchone()[0]) / 1_000_000
 
 
 def owner_of(request):

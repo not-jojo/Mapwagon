@@ -7,12 +7,10 @@ from unittest.mock import Mock, patch
 import requests
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core import signing
 from django.core.cache import cache
-from django.http import HttpResponse
 from django.test import SimpleTestCase, TestCase, override_settings
 
-from planner import moving, security, views
+from planner import security, views
 from planner.forms import clean_stops
 from planner.models import Hits, Place, Trip
 from planner.services import classics, cover, geocode, http, itinerary, options, places, routing
@@ -651,7 +649,11 @@ class StopTests(TestCase):
                 clean_stops(raw)
 
     def test_blank_rows_are_ignored(self):
-        self.assertEqual(len(clean_stops([{"name": "A"}, {"name": " "}, {"name": "B", "nights": 40}])), 2)
+        self.assertEqual(len(clean_stops([{"name": "A"}, {"name": " "}, {"name": "\x00"}, {"name": "B", "nights": 40}])), 2)
+
+    def test_names_keep_their_letters_but_nothing_invisible(self):
+        names = ["Trois-Rivières", " ᐃᖃᓗᐃᑦ\u00a0 NU ", "Ban\x00ff\ud800"]
+        self.assertEqual([s["name"] for s in clean_stops([{"name": name} for name in names])], ["Trois-Rivières", "ᐃᖃᓗᐃᑦ NU", "Banff"])
 
 
 def wiki_page(title, lat, lon, file, width=4000, height=3000):
@@ -904,44 +906,60 @@ class SiteTests(TestCase):
         self.client.cookies["rq_owner"] = trip.owner
         self.assertEqual(self.post(url + "edit/", {"action": "remove", "day": 1, "place": 1}).status_code, 403)
 
-    def test_the_old_address_brings_saved_trips_along(self):
+    def test_the_old_address_leads_to_the_new_one_without_saying_who_someone_is(self):
         old = {"HTTP_HOST": "old.example"}
-        with self.settings(OLD_HOSTS=["old.example"], SITE_HOST="testserver", ALLOWED_HOSTS=["old.example", "testserver"]):
-            self.assertEqual(self.client.get("/plan/?a=1&b=2", **old)["Location"], "https://testserver/plan/?a=1&b=2")
-            trip, url = self.make_trip()
-            self.client.cookies["rq_units"] = "mi"
-            move = self.client.get("/trips/?x=1", **old)["Location"]
-            self.assertTrue(move.startswith("https://testserver/moving/?pass="))
-            self.assertEqual(self.client.get("/api/places/?q=", **old).status_code, self.client.get("/api/places/?q=").status_code)
-
-            # A browser that is new here becomes the owner.
-            self.client.cookies.clear()
-            arrived = self.client.get(move)
-            self.assertEqual(arrived["Location"], "http://testserver/trips/?x=1")
-            self.assertEqual(arrived.cookies["rq_units"].value, "mi")
-            self.assertContains(self.client.get("/trips/"), "A to B")
-            self.assertContains(self.client.get(url), "data-action")
-            sly = signing.dumps({"owner": trip.owner, "units": "", "path": "//elsewhere.example/"}, salt=moving.SALT)
-            self.assertEqual(self.client.get("/moving/", {"pass": sly})["Location"], "http://testserver//elsewhere.example/")
-
-            # One that already has trips here gets the old ones added, also when the link is opened twice.
-            self.client.cookies.clear()
-            Trip.objects.create(owner="new", title="C to D", slug="other", start_date=trip.start_date, days=1, distance_m=1, duration_s=1, prefs=trip.prefs, route=trip.route, plan=trip.plan)
-            remembered = HttpResponse()
-            security.remember_owner(None, remembered, "new")
-            self.client.cookies["rq_owner"] = remembered.cookies["rq_owner"].value
-            for _ in range(2):
-                self.client.get(move)
-                self.assertContains(self.client.get("/trips/"), "A to B")
-                self.assertContains(self.client.get("/trips/"), "C to D")
-
-            # Old and made-up passes only lead to the front page.
-            self.client.cookies.clear()
-            with patch("django.core.signing.time.time", return_value=time.time() + 120):
-                late = self.client.get(move)
-            for reply in (late, self.client.get("/moving/?pass=made-up"), self.client.get("/moving/")):
-                self.assertEqual(reply["Location"], "http://testserver/")
+        with self.settings(OLD_HOSTS=["old.example"], SITE_HOST="new.example", ALLOWED_HOSTS=["old.example", "testserver"]):
+            self.make_trip()  # so there is a cookie that must stay behind
+            for path in ("/", "/trips/?x=1", "/plan/?a=1&b=2"):
+                reply = self.client.get(path, **old)
+                self.assertEqual((reply.status_code, reply["Location"]), (302, f"https://new.example{path}"))
                 self.assertNotIn("rq_owner", reply.cookies)
+            self.assertTrue(self.client.get("//elsewhere.example/", **old)["Location"].startswith("https://new.example/"))
+            self.assertEqual(self.client.get("/api/places/?q=", **old).status_code, 200)
+        self.assertEqual(self.client.get("/moving/?pass=x").status_code, 404)
+
+    def test_one_browser_can_keep_a_limited_number_of_trips(self):
+        trip, _ = self.make_trip()
+        with patch.object(views, "MAX_TRIPS", 1):
+            token = self.find().json()["token"]
+            full = self.post("/api/trips/", {"token": token, "option": "direct"})
+            self.assertContains(full, "delete it first", status_code=409)
+            self.assertEqual(self.replan(trip.slug).status_code, 200)  # changing one still works
+            self.client.cookies.clear()
+            self.assertEqual(self.post("/api/trips/", {"token": token, "option": "direct"}).status_code, 200)
+        self.assertEqual(Trip.objects.count(), 2)
+
+    def test_nothing_is_saved_once_the_room_for_trips_is_used_up(self):
+        token = self.find().json()["token"]
+        with patch.object(views, "trips_mb", return_value=views.MAX_TRIPS_MB + 1), self.assertLogs("planner", "ERROR"):
+            reply = self.post("/api/trips/", {"token": token, "option": "direct"})
+        self.assertContains(reply, "no room", status_code=503)
+        self.assertEqual(Trip.objects.count(), 0)
+
+    def test_saving_is_limited_by_the_day_too(self):
+        now = time.time() // 86400 * 86400
+        with patch.object(security.time, "time") as clock:
+            for hour, expected in ((0, {410}), (1, {410}), (2, {410, 429}), (24, {410})):
+                clock.return_value = now + hour * 3600
+                replies = [self.post("/api/trips/", {"token": "old"}) for _ in range(40)]
+                self.assertEqual({reply.status_code for reply in replies}, expected, hour)
+                if 429 in expected:
+                    self.assertContains(replies[-1], "tomorrow", status_code=429)
+
+    def test_odd_input_gets_an_answer_instead_of_an_error_page(self):
+        endless = '{"stops": [{"name": "A", "lat": 50, "lon": -120}, {"name": "B", "lat": 51, "lon": -120, "nights": %s}]}'
+        for body in (endless % "Infinity", endless % "1e999", endless % "NaN", "[" * 100_000):
+            with self.subTest(body=body[-20:]):
+                self.assertEqual(self.client.post("/api/routes/", body, content_type="application/json").status_code, 400)
+        _, url = self.make_trip()
+        self.assertEqual(self.client.post(url + "edit/", '{"day": Infinity, "place": 1}', content_type="application/json").status_code, 400)
+        # Postgres refuses these characters, so they must never get that far.
+        with patch.object(views.cache, "get", return_value=None) as get:
+            self.assertEqual(self.post("/api/trips/", {"token": "a\x00\ud800b"}).status_code, 410)
+        get.assert_called_once_with("routes:ab")
+        with patch.object(views, "get_object_or_404", side_effect=views.Http404) as find:
+            self.assertEqual(self.client.get("/plan/?trip=a%00b").status_code, 404)
+        self.assertEqual(find.call_args.kwargs, {"slug": "ab"})
 
     def test_bad_requests(self):
         self.assertEqual(self.client.post("/api/routes/", "nope", content_type="application/json").status_code, 400)

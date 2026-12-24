@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import moving, views
+from . import views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -14,5 +14,4 @@ urlpatterns = [
     path("api/routes/", views.find_routes, name="api_routes"),
     path("api/trips/", views.save_trip, name="api_trips"),
     path("health/", views.health, name="health"),
-    path("moving/", moving.arrive, name="moving"),
 ]

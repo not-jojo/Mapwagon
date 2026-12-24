@@ -1,6 +1,6 @@
 # Mapwagon
 
-Called RoadQuest until 2026-12-23. This folder, the deploy timer and the Neon database keep the old name.
+Called RoadQuest until 2026-12-23. The deploy timer and the Neon database keep the old name, and `~/diy-projects/RoadQuest` is only a link to this folder.
 
 Django 6.1 road trip planner on Vercel (Hobby, region `pdx1`) with Neon Postgres. No API keys. Live at https://mapwagon.vercel.app.
 

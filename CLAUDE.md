@@ -9,6 +9,7 @@ Django 6.1 road trip planner on Vercel (Hobby, region `pdx1`) with Neon Postgres
 - Dependencies live in `pyproject.toml` only. Install with `uv pip install --python .venv/bin/python -r pyproject.toml`.
 - `manage.py prepare_release` runs migrations and creates the cache table. Vercel runs it on production builds only.
 - `manage.py load_places` replaces all of `planner_place` from `data/places.csv.gz`. Trips keep their own copy of each place, so reloading never breaks a saved trip.
+- Photo spots: edit `data/photo_spots.toml`, run `scripts/build_photo_spots.py`, then `load_places`; never edit `photo_spots.json` by hand.
 - `data/` is excluded from the deployment by `.vercelignore`.
 - **A push to `main` goes live by itself**: GitHub Actions runs the tests, then `mapwagon-deploy.timer` on the home server deploys the commit (`~/projects/server/mapwagon-deploy/CLAUDE.md`). By hand: `vercel deploy --prod --yes`.
 

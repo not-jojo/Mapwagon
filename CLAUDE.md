@@ -14,7 +14,7 @@ Django 6.1 road trip planner on Vercel (Hobby, region `pdx1`) with Neon Postgres
 - **`main` goes live by itself**: Vercel is connected to the GitHub repo (since 2026-12-24) and deploys every merge. The ruleset "GUH" blocks direct pushes, so open a pull request; it can be merged once the `test` check passes on an up-to-date branch, no approval needed. By hand: `vercel deploy --prod --yes`. The old `mapwagon-deploy.timer` on the home server is off; turning it on would deploy everything twice.
 
 ## Things that are easy to break
-- Keep the old address `roadquest-eight.vercel.app` on the Vercel project. It sends visitors to the new one and brings their saved trips along (`planner/moving.py`), because browsers keep cookies per address.
+- Keep the old address `roadquest-eight.vercel.app` on the Vercel project. It sends visitors to the same page on the new one (`planner/moving.py`). Never put who someone is in that link: it did so until 2026-12-24, and it let a stranger share their identity with whoever opened it.
 - Road results are kept in the cache for a day under `road1:` keys. Raise that number in `routing.key_for` when routes are worked out differently, or old ones keep showing up.
 - In `options.compare_steps`, only the main thread may use the database or cache. The worker threads would open connections that nobody closes.
 - Rate limits are counted in the table `planner_hits` with one SQL statement (`security.hit`), not in the cache, so requests at the same moment all count.

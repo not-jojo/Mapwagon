@@ -806,6 +806,17 @@ class SiteTests(TestCase):
         self.wikipedia.side_effect = AssertionError("remembered")
         self.assertContains(self.client.get(url), 'class="arrival"')
 
+    def test_website_links_do_not_say_where_the_visitor_came_from(self):
+        # Marriott's firewall refused the first visit from our pages, and let the second one in
+        Place.objects.filter(kind="stay").update(website="https://hotel.example/")
+        Place.objects.filter(kind="sight").update(website="https://lake.example/")
+        _, url = self.make_trip()
+        links = re.findall(r'<a [^>]*aria-label="Website of [^>]*>', self.client.get(url).content.decode())
+        for site in ("https://hotel.example/", "https://lake.example/"):
+            self.assertTrue(any(site in link for link in links), site)
+        for link in links:
+            self.assertIn("noreferrer", link)
+
     def test_a_photo_spot_shows_its_picture_credit_and_tips(self):
         make(
             "sight", "photo_spot", "Lake <view>", 300, 1, 0.8, image="A lake.jpg",
